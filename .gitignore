@@ -1,0 +1,15 @@
+# Dependencies and builds
+node_modules/
+.next/
+out/
+coverage/
+
+# Secrets: never commit (ticket 02 writes keys to .env.local)
+.env
+.env*.local
+
+# Vercel CLI link
+.vercel/
+
+# OS / editor
+.DS_Store
