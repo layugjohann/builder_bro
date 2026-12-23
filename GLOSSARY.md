@@ -88,6 +88,10 @@ _Avoid_: Advice, hint
 The tools a Build Plan requires, derived from its Joints and cuts.
 _Avoid_: Tool recommendations
 
+**Build Progress**:
+Which Parts of a Project's current Build Plan have been cut and which Shopping List items have been bought, as ticked off by the user. It is cleared whenever the Build Plan changes.
+_Avoid_: Checklist, status, completion
+
 ## Scope
 
 **Rectilinear Furniture**:

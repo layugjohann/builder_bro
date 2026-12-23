@@ -1,8 +1,8 @@
 # 18: Apply the UI design
 
-**What to build:** Builder Bro looks and feels like the approved design. Restyle every screen to the brief from ticket 01, including phone layouts and light/dark themes, without changing behaviour.
+**What to build:** Builder Bro looks and feels like the approved design. Restyle every screen to `.scratch/v1/ui-design-brief.md` (ticket 01), including phone layouts and light/dark themes, without changing behaviour.
 
-**Blocked by:** 01, 09, 10, 13, 14, 15
+**Blocked by:** 01, 09, 10, 13, 14, 15, 19
 
 **Status:** ready-for-agent
 

@@ -104,6 +104,13 @@ v1 supports Rectilinear Furniture only (open shelving, bookcases, open cabinets,
 55. As a developer, I want to swap the AI provider by writing one adapter, so that moving to Claude in v2 is a contained change.
 56. As a developer, I want to add a cloud Project Store adapter later without UI changes, so that sync can arrive in v2.
 
+### Build Progress
+
+57. As a DIYer in the workshop, I want to tick off each Part when it's cut, so that I know what's left to cut.
+58. As a DIYer at the store, I want to tick off each Shopping List item when it's in the cart, so that I don't forget anything.
+59. As a DIYer, I want my ticks saved with the Project, so that they're still there when I come back.
+60. As a DIYer, I want to be warned before an edit clears my ticks, with the option to duplicate the Project first, so that I don't lose my progress by accident.
+
 ## Implementation Decisions
 
 ### Architecture (ADR-0001, 0003, 0004)
@@ -184,6 +191,7 @@ Coco lumber is excluded. The default Kerf is 3 mm (≈1/8"). The default display
 - Settings live alongside Projects: Stock Catalog, Kerf, owned tools, unit preference and the visitor API key.
 - Each Project carries `schemaVersion` (starting at 1). A chain of migrations runs on `get` and `import`, and imports from a newer, unknown version are rejected with a clear message.
 - Sample Projects ship with the app and are read-only. Opening one for editing duplicates it into the store.
+- A Project carries its **Build Progress**: which Part ids and Shopping List items are ticked. It is cleared whenever the Build Plan changes (any Design, Target Dimensions, Stock Catalog or Kerf change that produces a different plan). Sample Projects have no Build Progress.
 
 ### Sample Projects
 
@@ -278,6 +286,10 @@ Tool List: tape measure, speed square, clamps, drill/driver, pocket-hole jig, ci
 **Example C — Build Errors.**
 - Example A with height 2600 mm → Build Error: Side (2600) exceeds 3/4" plywood sheet length (2440).
 - Example A with one Bay set to `fixed` 1800 mm → Build Error: fixed Bays exceed the 1764 mm interior height. No Build Plan is produced in either case.
+
+### UI
+
+- The approved visual direction, tokens, typography and per-screen layouts are in `.scratch/v1/ui-design-brief.md` (ticket 01).
 
 ## Testing Decisions
 
