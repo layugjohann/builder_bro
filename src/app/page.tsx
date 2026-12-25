@@ -1,11 +1,13 @@
 import { buildPlan, defaultSettings, defaultStockCatalog, type Design, type TargetDimensions } from "@/engine";
 import { exampleADesign, exampleATargetDimensions } from "@/samples/example-a";
+import { exampleBDesign, exampleBTargetDimensions } from "@/samples/example-b";
 import { exampleCFixedBayDesign, exampleCTooTallTargetDimensions } from "@/samples/example-c";
 
 export default function Home() {
   return (
     <main>
       <Example title="Example A: bookcase" design={exampleADesign} targetDimensions={exampleATargetDimensions} />
+      <Example title="Example B: desk" design={exampleBDesign} targetDimensions={exampleBTargetDimensions} />
       <Example
         title="Example C: bookcase 2600 mm tall"
         design={exampleADesign}
