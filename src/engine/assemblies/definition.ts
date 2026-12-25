@@ -60,13 +60,38 @@ export type SizingResult = {
   spans?: Span[];
 };
 
+/** Where an Assembly sits in a Design, for hints that depend on its siblings. */
+export type DesignPosition = {
+  node: DesignNode;
+  /** The parent Assembly, or undefined at the root of the Design. */
+  parent?: DesignNode;
+  /** This Assembly's index among its parent's children (or the Design's root Assemblies). */
+  index: number;
+};
+
+/**
+ * How the Design editor shows one param:
+ * - `stock`: a Stock Catalog picker; an optional param means "same as the parent".
+ * - `select`: one of the values of an enum param.
+ * - `length`: a length in mm, entered and shown in the display unit.
+ * - `number`: a plain number.
+ * - `bays`: a list of Bay modes (even, ratio or fixed), one per Bay.
+ */
 export type ParamHint = {
   label: string;
-  control: "stock" | "select" | "number" | "bays";
+  control: "stock" | "select" | "length" | "number" | "bays";
+  /** For `stock`: the Stock a newly added Assembly starts with, when it's in the Stock Catalog. */
+  defaultStockId?: string;
+  /** For `bays`: what one entry sizes, e.g. "Bay" or "Column". */
+  itemLabel?: string;
+  /** For `bays`: how many Bays the entries size, given where the Assembly sits. */
+  count?(position: DesignPosition): number;
 };
 
 export type EditorHints = {
   label: string;
+  /** The plural of `label`, e.g. "Shelves". Defaults to `label` + "s". */
+  pluralLabel?: string;
   params: Record<string, ParamHint>;
 };
 

@@ -55,7 +55,18 @@ export const divider = defineAssembly({
     params: {
       stockId: { label: "Stock", control: "stock" },
       joint: { label: "Joint", control: "select" },
-      bays: { label: "Bays in the column to its right", control: "bays" },
+      bays: {
+        label: "Bays in the column to its right (bottom to top)",
+        control: "bays",
+        itemLabel: "Bay",
+        // One Bay more than the Shelves listed after this Divider, up to the next one.
+        count: ({ parent, index }) => {
+          const after = (parent?.children ?? []).slice(index + 1);
+          const nextDivider = after.findIndex((c) => c.assembly === "divider");
+          const column = nextDivider === -1 ? after : after.slice(0, nextDivider);
+          return column.filter((c) => c.assembly === "shelf").length + 1;
+        },
+      },
     },
   },
   interpreterDescription:

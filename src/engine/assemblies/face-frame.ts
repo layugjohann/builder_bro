@@ -81,7 +81,7 @@ export const faceFrame = defineAssembly({
   editorHints: {
     label: "Face Frame",
     params: {
-      stockId: { label: "Stock", control: "stock" },
+      stockId: { label: "Stock", control: "stock", defaultStockId: "1x2" },
       joint: { label: "Rail-to-stile Joint", control: "select" },
       attachJoint: { label: "Frame-to-Carcass Joint", control: "select" },
     },

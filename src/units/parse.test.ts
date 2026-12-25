@@ -76,4 +76,10 @@ describe("parseLength", () => {
       expect(result.ok).toBe(false);
     }
   });
+
+  it("accepts zero when allowed, e.g. for a flush overhang", () => {
+    for (const text of ["0", "0 mm", "0' 0\""]) {
+      expect(parseLength(text, "imperial", { allowZero: true })).toEqual({ ok: true, mm: 0 });
+    }
+  });
 });

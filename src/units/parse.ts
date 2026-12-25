@@ -31,9 +31,14 @@ function parseInches(whole: string | undefined, numerator: string | undefined, d
  * Parses a length the user typed into mm, rounded to 0.1 mm. Accepts mm, cm
  * and m (`900mm`), inches with fractions (`36in`, `35 7/16"`) and feet-and-inches
  * (`3' 6"`). A bare whole or decimal number is read in `bareUnit`; a bare
- * fraction is always inches.
+ * fraction is always inches. Zero is refused unless `allowZero` is set
+ * (e.g. for an overhang, where 0 means flush).
  */
-export function parseLength(text: string, bareUnit: DisplayUnit = "imperial"): ParsedLength {
+export function parseLength(
+  text: string,
+  bareUnit: DisplayUnit = "imperial",
+  { allowZero = false }: { allowZero?: boolean } = {},
+): ParsedLength {
   const input = text
     .trim()
     .toLowerCase()
@@ -44,7 +49,9 @@ export function parseLength(text: string, bareUnit: DisplayUnit = "imperial"): P
 
   const result = parseMm(input, bareUnit);
   if (result === undefined) return { ok: false, message: `"${text.trim()}" isn't a length. ${example}` };
-  if (!Number.isFinite(result) || result <= 0) return { ok: false, message: "The length must be greater than zero." };
+  if (!Number.isFinite(result) || result < 0 || (result === 0 && !allowZero)) {
+    return { ok: false, message: allowZero ? "The length can't be negative." : "The length must be greater than zero." };
+  }
   return { ok: true, mm: roundToTenth(result) };
 }
 
