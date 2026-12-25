@@ -5,7 +5,7 @@
 **Blocked by:** 02, 15
 **Stacked on:** issue/15-photo-to-design-fake
 
-**Status:** awaiting-merge
+**Status:** done
 **Pull Request:** https://github.com/layugjohann/builder_bro/pull/14
 
 Spec: `.scratch/v1/spec.md`
@@ -44,3 +44,11 @@ Usage: Body writer 2 input, 1,286 output, 35,635 cache creation, 12,023 cache re
 **Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/14
 
 Stacked on Base Issue 15: this Pull Request targets `issue/15-photo-to-design-fake`, the branch of https://github.com/layugjohann/builder_bro/pull/13. Merge that Pull Request first.
+
+**Merge Verdict: escalate** for Pull Request #14 at head commit `5d1435c6d250d8a5b6f604a27be35ef3baa81d9a`
+
+- No real Gemini recordings are committed. The PR adds only an empty `src/interpreter/gemini-recordings/.gitkeep`, so the replay suite has nothing to replay and shows a `todo`. The Issue asks for at least 4 committed recordings (bookcase, desk, an unsupported chair, one with doors) that pass schema validation. The Implementer says this needs a human with the Gemini key and gives the steps. _Basis: Issue 16 acceptance criterion 'At least 4 recorded responses are committed and pass schema validation in tests'; Spec, Testing Decisions → Interpreter ('A small set of recorded real Gemini responses is replayed through the Gemini adapter's parsing'); Review Session Non-critical Finding 1_
+- Nobody has run the app against the live Gemini API yet. So it's unknown whether Gemini accepts the reduced `responseJsonSchema` from `toGeminiSchema` and whether a real answer gives a Design that opens in the editor. The Implementer names a schema 400 as the likely first live failure. _Basis: Issue 16 acceptance criterion 'A manual run against the live API from a local dev server produces a Design that opens in the editor'; Review Session Non-critical Finding 1_
+- Merging now would close Issue 16 with this work still open. Under the sandcastle-pro workflow, a merged Pull Request is marked `done` at the start of the next Run. Under the Spec's ticket rule, this is the only agent ticket that ticket 02 (the Gemini key) blocks, so no other ticket would pick up the live recording and verification. _Basis: docs/agents/sandcastle-pro-issues.md, Statuses → `done`; Spec, Further Notes → Ticket rule_
+- The recording script, which the human has to use to finish the Issue, saves Gemini HTTP error bodies (for example a 400 or 429) as recordings. Those recordings would fail replay, and `knownFailure` can't describe them. This alone wouldn't block a merge, but it's worth fixing, or at least knowing about, before using up the 20 free requests a day. _Basis: Review Session Non-critical Finding 5; Issue 02 Comments (free tier: 5 requests/minute, 20/day)_
+- The rest conforms. The model id `gemini-3.8-flash` and the variables `GEMINI_API_KEY`, `OWNER_PASSCODE` and `GEMINI_MODEL` match ticket 02. Gemini and the Fake are swapped purely through `INTERPRETER_ADAPTER`. Output uses JSON-schema mode. A cut-off or empty answer is retried once, then becomes Unsupported ('couldn't interpret'). The prompt still forbids measurements. The key travels in a header and is only used on the server, and no test calls the live API. The other Findings (stacked error-message prefixes, the 'Check the Gemini key' hint shown for every 400, the barrel re-export) are wording and tidiness issues that don't break the ADRs. The barrel re-export carries no key to the client. _Basis: Spec, Implementation Decisions → Interpreter; user story 55; ADR-0001; ADR-0003; Issue 02 Comments; Review Session Non-critical Findings 2–4_

@@ -5,7 +5,7 @@
 **Blocked by:** 02, 03
 **Stacked on:** issue/16-gemini-adapter
 
-**Status:** awaiting-merge
+**Status:** done
 **Pull Request:** https://github.com/layugjohann/builder_bro/pull/15
 
 Spec: `.scratch/v1/spec.md`
@@ -40,3 +40,10 @@ Usage: Body writer 2 input, 1,140 output, 24,491 cache creation, 12,023 cache re
 **Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/15
 
 Stacked on Base Issue 16: this Pull Request targets `issue/16-gemini-adapter`, the branch of https://github.com/layugjohann/builder_bro/pull/14. Merge that Pull Request first.
+
+**Merge Verdict: escalate** for Pull Request #15 at head commit `4e60d6edeec07a1b2d1339d91da3f8163d300b1a`
+
+- The Issue's main outcome, 'The app is live at a public URL', is not shown. The only URL recorded, https://builder-bro.vercel.app, returned HTTP 404 on 2026-12-26. Two of the four acceptance criteria are unmet: 'Pushing to main deploys, and the URL serves the app' and 'The URL is recorded in ## Comments'. A URL that 404s doesn't satisfy the second. The Issue also hasn't explained the 404. Ticket 02 (done 2026-12-23) says the repo is already linked to the Vercel project `builder-bro`, and several merges have reached main since then. Vercel's GitHub integration deploys a Next.js app on every push even without vercel.json. So the claim that no deploy from main with this config has happened yet doesn't account for the 404. Either the production domain is different or deploys from main are failing. Only the owner can check this in the Vercel dashboard. _Basis: Issue 17 'What to build' and acceptance criteria 1 and 4; Issue 02 comments (Vercel project `builder-bro` connected to GitHub); Review Session Non-critical Finding 1_
+- Merging closes the Issue before the owner has checked it. The Run marks an Issue `done` as soon as its Pull Request is merged, so all four checkboxes would stay unticked and the 404 would go unresolved. The Finding itself says the owner must confirm the domain, correct the recorded URL, load the app and tick the boxes. That is work for the human, so the Pull Request should go to the owner rather than be merged automatically. The same unverified URL also appears in docs/deploy.md as fact: 'every push to main builds and deploys to https://builder-bro.vercel.app'. It should be corrected once the owner confirms the domain. _Basis: Review Session Non-critical Finding 1; docs/agents/sandcastle-pro-issues.md (status `done` is set when the Pull Request is merged); docs/deploy.md_
+- Apart from the deploy check, the change conforms. vercel.json targets the Next.js framework on Vercel Hobby. No paid add-ons, database, storage or analytics are configured. The AI proxy is still the only server function, and its maxDuration = 60 is within Hobby's limit and twice a 30 s vision call. The 50 s Gemini timeout is shorter than that, so the visitor sees 'took too long' before the platform cuts the function off. The server key and passcode come only from environment variables, and the server key is used only with the owner passcode. Once the owner has verified the deploy, these parts need no rework. _Basis: ADR-0003; Spec 'Implementation Decisions > Architecture' (Vercel Hobby) and 'Interpreter > AI proxy'; Issue 17 acceptance criteria 2 and 3_
+- route.test.ts only checks exported constants against fixed bounds, not observable behaviour. To support it, the change also exports geminiRequestTimeoutMs from the Interpreter's Gemini module. This departs slightly from the Testing Decisions principle, but it is a reasonable guard on deploy configuration and does not block the merge on its own. _Basis: Spec 'Testing Decisions' (tests assert on observable output through the interface); Review Session Non-critical Finding 2_
