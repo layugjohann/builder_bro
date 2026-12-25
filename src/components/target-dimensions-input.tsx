@@ -35,7 +35,8 @@ export function TargetDimensionsInput({
   );
 }
 
-function LengthField({ label, value, onChange }: { label: string; value: number; onChange: (mm: number) => void }) {
+/** One length field that accepts mm, inches with fractions, or feet-and-inches, committed on blur or Enter. */
+export function LengthField({ label, value, onChange }: { label: string; value: number; onChange: (mm: number) => void }) {
   const unit = useDisplayUnit();
   // While the user is typing, `draft` holds their text; otherwise the field shows the value in the current unit.
   const [draft, setDraft] = useState<string | null>(null);

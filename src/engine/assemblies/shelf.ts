@@ -45,6 +45,7 @@ export const shelf = defineAssembly({
   },
   editorHints: {
     label: "Shelf",
+    pluralLabel: "Shelves",
     params: {
       stockId: { label: "Stock", control: "stock" },
       joint: { label: "Joint", control: "select" },

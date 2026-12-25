@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TargetDimensions } from "@/engine";
-import { duplicateProject, getBrowserProjectStore, sampleProjects, type Project } from "@/project-store";
+import { createProject, duplicateProject, getBrowserProjectStore, sampleProjects, type Project } from "@/project-store";
 import { formatLength } from "@/units/format";
 import { ReferenceImageThumbnail } from "./reference-image";
 import { useDisplayUnit } from "./units";
@@ -37,6 +38,9 @@ function download(fileName: string, contents: string) {
   URL.revokeObjectURL(url);
 }
 
+/** Where a Project started from scratch begins; the user changes it in the editor. */
+const emptyProjectTargetDimensions: TargetDimensions = { width: 900, height: 900, depth: 300 };
+
 function loadProjects(onLoad: (projects: Project[]) => void, onError: (message: string) => void) {
   return getBrowserProjectStore()
     .list()
@@ -69,6 +73,7 @@ function replaceMessage(existing: Project | "unreadable"): string {
 
 /** Your Projects (open, rename, duplicate, export, delete, import) and the Sample Projects. */
 export function ProjectList() {
+  const router = useRouter();
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const importInput = useRef<HTMLInputElement>(null);
@@ -114,6 +119,18 @@ export function ProjectList() {
     });
   };
 
+  /** Starts a Project with no Reference Image and an empty Design, and opens it in the editor. */
+  const startFromScratch = async () => {
+    setError(null);
+    try {
+      const project = createProject("", emptyProjectTargetDimensions);
+      await store().save(project);
+      router.push(`/p/${project.id}`);
+    } catch (e) {
+      setError(`Couldn't start a new Project: ${errorMessage(e)}`);
+    }
+  };
+
   const firstVisit = projects !== null && projects.length === 0;
 
   const samples = (
@@ -136,6 +153,10 @@ export function ProjectList() {
   return (
     <>
       {error && <p role="alert">{error}</p>}
+      <button type="button" onClick={() => void startFromScratch()}>
+        + New Project from scratch
+      </button>{" "}
+      <span>Start from an empty Design and build it in the editor.</span>
       {firstVisit && samples}
       <section>
         {!firstVisit && <h2>Your Projects</h2>}

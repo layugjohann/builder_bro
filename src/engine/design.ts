@@ -48,3 +48,17 @@ export function createDesignSchema(registry: readonly RegisteredAssembly[]): z.Z
 }
 
 export const designSchema = createDesignSchema(assemblyRegistry);
+
+/**
+ * Each node's Assembly path, e.g. `carcass-1/shelf-2`, and its 1-based
+ * position among siblings of the same Assembly type. Parts carry the path
+ * of the Assembly that made them.
+ */
+export function assemblyPaths(nodes: DesignNode[], parentPath: string): { ordinal: number; assemblyPath: string }[] {
+  const seen = new Map<string, number>();
+  return nodes.map((node) => {
+    const ordinal = (seen.get(node.assembly) ?? 0) + 1;
+    seen.set(node.assembly, ordinal);
+    return { ordinal, assemblyPath: `${parentPath}${node.assembly}-${ordinal}` };
+  });
+}

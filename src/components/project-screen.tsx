@@ -61,6 +61,7 @@ function SampleProjectScreen({ sample }: { sample: Project }) {
         design={sample.design}
         targetDimensions={sample.targetDimensions}
         onTargetDimensionsChange={(targetDimensions) => void editCopy({ targetDimensions })}
+        onDesignChange={(design) => void editCopy({ design })}
       />
     </>
   );
@@ -198,6 +199,7 @@ function ProjectEditor({ initialProject }: { initialProject: Project }) {
         design={project.design}
         targetDimensions={project.targetDimensions}
         onTargetDimensionsChange={(targetDimensions) => update({ targetDimensions })}
+        onDesignChange={(design) => update({ design })}
       />
     </>
   );

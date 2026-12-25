@@ -214,10 +214,26 @@ export const carcass = defineAssembly({
   editorHints: {
     label: "Carcass",
     params: {
-      stockId: { label: "Stock", control: "stock" },
+      stockId: { label: "Stock", control: "stock", defaultStockId: "plywood-3/4" },
       joint: { label: "Joint", control: "select" },
-      bays: { label: "Bays (first column)", control: "bays" },
-      columns: { label: "Columns", control: "bays" },
+      bays: {
+        label: "Bays (first column, bottom to top)",
+        control: "bays",
+        itemLabel: "Bay",
+        // One Bay more than the Shelves listed before the first Divider.
+        count: ({ node }) => {
+          const children = node.children ?? [];
+          const firstDivider = children.findIndex((c) => c.assembly === "divider");
+          const firstColumn = firstDivider === -1 ? children : children.slice(0, firstDivider);
+          return firstColumn.filter((c) => c.assembly === "shelf").length + 1;
+        },
+      },
+      columns: {
+        label: "Columns (left to right)",
+        control: "bays",
+        itemLabel: "Column",
+        count: ({ node }) => (node.children ?? []).filter((c) => c.assembly === "divider").length + 1,
+      },
     },
   },
   interpreterDescription:

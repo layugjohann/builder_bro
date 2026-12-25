@@ -1,6 +1,6 @@
 import type { SizingContext } from "./assemblies/definition";
 import { findAssembly } from "./assemblies/registry";
-import { designSchema, type Design, type DesignNode } from "./design";
+import { assemblyPaths, designSchema, type Design, type DesignNode } from "./design";
 import { box } from "./geometry";
 import { countStock, packParts } from "./packing";
 import { countHardware, listBuildWarnings, listTools } from "./rules/apply";
@@ -173,15 +173,6 @@ export function buildPlan(
 }
 
 /** Each node's Assembly path and its 1-based position among siblings of the same Assembly type. */
-function assemblyPaths(nodes: DesignNode[], parentPath: string): { ordinal: number; assemblyPath: string }[] {
-  const seen = new Map<string, number>();
-  return nodes.map((node) => {
-    const ordinal = (seen.get(node.assembly) ?? 0) + 1;
-    seen.set(node.assembly, ordinal);
-    return { ordinal, assemblyPath: `${parentPath}${node.assembly}-${ordinal}` };
-  });
-}
-
 /** Groups identical Parts (same name, Stock and dimensions) with a quantity. */
 function groupCutList(parts: Part[]): CutListEntry[] {
   const entries = new Map<string, CutListEntry>();

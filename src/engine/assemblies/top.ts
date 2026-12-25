@@ -57,11 +57,11 @@ export const top = defineAssembly({
   editorHints: {
     label: "Top",
     params: {
-      stockId: { label: "Stock", control: "stock" },
-      overhangFront: { label: "Front overhang", control: "number" },
-      overhangBack: { label: "Back overhang", control: "number" },
-      overhangLeft: { label: "Left overhang", control: "number" },
-      overhangRight: { label: "Right overhang", control: "number" },
+      stockId: { label: "Stock", control: "stock", defaultStockId: "plywood-3/4" },
+      overhangFront: { label: "Front overhang", control: "length" },
+      overhangBack: { label: "Back overhang", control: "length" },
+      overhangLeft: { label: "Left overhang", control: "length" },
+      overhangRight: { label: "Right overhang", control: "length" },
     },
   },
   interpreterDescription:

@@ -56,7 +56,7 @@ export const backPanel = defineAssembly({
   editorHints: {
     label: "Back Panel",
     params: {
-      stockId: { label: "Stock", control: "stock" },
+      stockId: { label: "Stock", control: "stock", defaultStockId: "plywood-1/4" },
       joint: { label: "Joint", control: "select" },
     },
   },

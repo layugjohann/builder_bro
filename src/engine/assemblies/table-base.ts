@@ -103,8 +103,8 @@ export const tableBase = defineAssembly({
   editorHints: {
     label: "Table Base",
     params: {
-      legStockId: { label: "Leg Stock", control: "stock" },
-      apronStockId: { label: "Apron Stock", control: "stock" },
+      legStockId: { label: "Leg Stock", control: "stock", defaultStockId: "2x2" },
+      apronStockId: { label: "Apron Stock", control: "stock", defaultStockId: "1x4" },
       joint: { label: "Apron-to-leg Joint", control: "select" },
       topJoint: { label: "Apron-to-Top Joint", control: "select" },
     },

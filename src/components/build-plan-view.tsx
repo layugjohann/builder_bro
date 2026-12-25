@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { buildPlan, defaultSettings, defaultStockCatalog, type Design, type TargetDimensions } from "@/engine";
 import { formatLength, formatLumberLength, formatMessageLengths } from "@/units/format";
+import { DesignEditor } from "./design-editor";
 import { TargetDimensionsInput } from "./target-dimensions-input";
 import { useDisplayUnit } from "./units";
 
@@ -13,19 +14,27 @@ const PlanViewer = dynamic(() => import("./plan-viewer").then((m) => m.PlanViewe
   loading: () => <div style={{ height: "44vh", minHeight: 280 }} aria-hidden />,
 });
 
-/** A Design's Build Plan, with editable Target Dimensions, shown in the current display unit. */
+/**
+ * A Design's Build Plan, with editable Target Dimensions and the Design
+ * editor, shown in the current display unit. Every edit rebuilds the plan.
+ */
 export function BuildPlanView({
   design,
   targetDimensions,
   onTargetDimensionsChange,
+  onDesignChange,
 }: {
   design: Design;
   targetDimensions: TargetDimensions;
   onTargetDimensionsChange: (targetDimensions: TargetDimensions) => void;
+  onDesignChange: (design: Design) => void;
 }) {
   const unit = useDisplayUnit();
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
-  const result = buildPlan(design, targetDimensions, defaultStockCatalog, defaultSettings);
+  const result = useMemo(
+    () => buildPlan(design, targetDimensions, defaultStockCatalog, defaultSettings),
+    [design, targetDimensions],
+  );
   const stock = (id: string) => defaultStockCatalog.find((s) => s.id === id);
   const stockName = (id: string) => stock(id)?.name ?? id;
   const length = (mm: number) => formatLength(mm, unit);
@@ -39,13 +48,36 @@ export function BuildPlanView({
     `${selectedPart.name} · ${length(selectedPart.length)} × ${length(selectedPart.width)} × ${length(selectedPart.thickness)}` +
       (selectedEntry && selectedEntry.quantity > 1 ? ` · ${selectedEntry.name} ×${selectedEntry.quantity}` : "");
 
+  const empty = design.assemblies.length === 0;
+  const editor = (
+    <DesignEditor
+      design={design}
+      stockCatalog={defaultStockCatalog}
+      onChange={onDesignChange}
+      selectedAssemblyPath={selectedPart?.assemblyPath ?? null}
+    />
+  );
+
   return (
     <section>
       <TargetDimensionsInput value={targetDimensions} onChange={onTargetDimensionsChange} />
       <p>
         {length(width)} W × {length(height)} H × {length(depth)} D
       </p>
-      {result.ok ? (
+      {!result.ok && (
+        <div role="alert">
+          <h2>Build Errors</h2>
+          <p>This Design can&apos;t be built as specified, so there is no Build Plan.</p>
+          <ul>
+            {result.errors.map((error) => (
+              <li key={error.message}>{formatMessageLengths(error.message, unit)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {empty ? (
+        editor
+      ) : result.ok ? (
         <>
           <PlanViewer
             parts={result.plan.parts}
@@ -53,6 +85,12 @@ export function BuildPlanView({
             onSelectPart={setSelectedPartId}
             label={selectedLabel ?? null}
           />
+          {result.plan.warnings.length > 0 && (
+            <p>
+              {result.plan.warnings.length} Build Warning{result.plan.warnings.length === 1 ? "" : "s"}: see below.
+            </p>
+          )}
+          {editor}
           <h2>Cut List</h2>
           <table>
             <thead>
@@ -131,15 +169,7 @@ export function BuildPlanView({
           )}
         </>
       ) : (
-        <>
-          <h2>Build Errors</h2>
-          <p>This Design can&apos;t be built as specified, so there is no Build Plan.</p>
-          <ul>
-            {result.errors.map((error) => (
-              <li key={error.message}>{formatMessageLengths(error.message, unit)}</li>
-            ))}
-          </ul>
-        </>
+        editor
       )}
     </section>
   );
