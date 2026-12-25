@@ -102,6 +102,21 @@ describe("AI proxy", () => {
     expect(keysUsed).toEqual([]);
   });
 
+  it("says the server has no key, not that the passcode is wrong, when only the key is missing", async () => {
+    const { config, keysUsed } = recordingConfig();
+
+    const response = await handleInterpretRequest(proxyRequest({ [ownerPasscodeHeader]: passcode }), {
+      ...config,
+      serverApiKey: undefined,
+    });
+
+    expect(response.status).toBe(503);
+    const answer = await response.json();
+    expect(answer).toMatchObject({ ok: false, code: "no-ai-access" });
+    expect(answer.message).toContain("no Gemini key");
+    expect(keysUsed).toEqual([]);
+  });
+
   it("never uses the server's key when no owner passcode is configured", async () => {
     const { config, keysUsed } = recordingConfig();
     const response = await handleInterpretRequest(proxyRequest({ [ownerPasscodeHeader]: "" }), {

@@ -59,14 +59,21 @@ export async function handleInterpretRequest(request: Request, config: ProxyConf
   const visitorKey = request.headers.get(visitorApiKeyHeader)?.trim() || undefined;
   const secrets = [passcode, visitorKey, config.serverApiKey, config.ownerPasscode];
 
-  const ownerAccess =
-    passcode !== undefined && !!config.ownerPasscode && !!config.serverApiKey && sameSecret(passcode, config.ownerPasscode);
+  const correctPasscode =
+    passcode !== undefined && !!config.ownerPasscode && sameSecret(passcode, config.ownerPasscode);
+  const ownerAccess = correctPasscode && !!config.serverApiKey;
 
   let apiKey: string;
   if (ownerAccess) {
     apiKey = config.serverApiKey!;
   } else if (visitorKey) {
     apiKey = visitorKey;
+  } else if (correctPasscode) {
+    return fail(
+      "no-ai-access",
+      "The owner passcode is right, but the server has no Gemini key set up. Add your own Gemini key in Settings.",
+      503,
+    );
   } else if (passcode !== undefined) {
     return fail("wrong-passcode", "The owner passcode is wrong. Check it in Settings, or add your own Gemini key.", 403);
   } else {
