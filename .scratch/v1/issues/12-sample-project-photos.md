@@ -4,7 +4,7 @@
 
 **Blocked by:** 11
 
-**Status:** awaiting-merge
+**Status:** done
 **Pull Request:** https://github.com/layugjohann/builder_bro/pull/10
 
 Spec: `.scratch/v1/spec.md`
@@ -54,3 +54,10 @@ Usage: Implementer 94 input, 19,925 output, 104,523 cache creation, 3,736,309 ca
 Usage: Body writer 2 input, 1,259 output, 26,484 cache creation, 12,023 cache read.
 
 **Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/10
+
+**Merge Verdict: escalate** for Pull Request #10 at head commit `c079017d4ef7357dddd0d9e0745a48a35270e365`
+
+- The Desk photo's CC0 licence hasn't been confirmed. Wikimedia Commons still lists it under 'Images from Unsplash (review needed)'. The only case for CC0 is that the photo appeared on Unsplash on 7 November 2014, before Unsplash dropped CC0. The Implementer's own reason in the Comments was wrong and the Reviewer had to correct it. Publishing a photo whose licence may be wrong in a public portfolio app can't easily be undone, and the Finding itself says a human should accept the risk or choose another photo. _Basis: Spec › Implementation Decisions › Sample Projects ("a CC0/public-domain Reference Image whose source and licence are recorded, or no image"); Review Session Non-critical Finding 1_
+- The Issue asks for photos that resemble Examples A and B. The Review Session says the Desk photo is an outdoor table with a slatted top, with chairs and a bench around it, so it only loosely resembles Example B's plain plywood Top on a Table Base. Yet public/samples/SOURCES.md and the Implementer's comment call it 'a plain top' with aprons, which contradicts the Finding. So the recorded note may be wrong and the 'resembles' part of the Issue may not be met. _Basis: Issue 12 'What to build' (photos 'that resemble Examples A and B'); glossary: Reference Image ('a photo of an existing piece of furniture the user wants to build something like'); Review Session Non-critical Finding 2_
+- Nobody has seen the images in the UI: the list thumbnail, the Sample Project screen and the editor. Browsers can't launch in the sandbox. That check alone wouldn't block a merge, but the human looking at the Desk photo can do it at the same time. _Basis: Review Session Non-critical Finding 3; .scratch/v1/ui-design-brief.md (Sample Projects list shows '[photo] Bookcase · …  [photo] Desk · …')_
+- Everything else conforms. The Bookcase photo is CC0 from the WordPress Photo Directory, with its source and licence recorded both in public/samples/SOURCES.md and on its referenceImage. Both images are stored locally at 1200 px WebP (15 KB and 64 KB), so nothing is hotlinked and nothing costs money. The UI uses the term 'Reference Image' correctly. The list thumbnail matches the UI brief. And copies of Sample Projects keep their image through the existing duplicate path. _Basis: Issue 12 acceptance criteria; ADR-0003 (zero-cost, client-side app); glossary: Reference Image, Sample Project; Spec › Project Store (Sample Projects are read-only, editing duplicates)_
