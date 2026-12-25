@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-v1-bookcase",
+  "name": "My bookcase",
+  "createdAt": "2026-12-20T09:00:00.000Z",
+  "updatedAt": "2026-12-21T18:30:00.000Z",
+  "referenceImage": null,
+  "targetDimensions": { "width": 900, "height": 1800, "depth": 300 },
+  "design": {
+    "schemaVersion": 1,
+    "assemblies": [
+      {
+        "assembly": "carcass",
+        "params": { "stockId": "plywood-3/4", "joint": "pocket-hole" },
+        "children": [
+          { "assembly": "shelf", "params": { "joint": "pocket-hole" } },
+          { "assembly": "shelf", "params": { "joint": "pocket-hole" } },
+          { "assembly": "shelf", "params": { "joint": "pocket-hole" } },
+          { "assembly": "back-panel", "params": { "stockId": "plywood-1/4", "joint": "butt-screw" } }
+        ]
+      }
+    ]
+  },
+  "note": "Paint it white."
+}

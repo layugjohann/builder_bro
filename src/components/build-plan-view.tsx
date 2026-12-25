@@ -13,18 +13,17 @@ const PlanViewer = dynamic(() => import("./plan-viewer").then((m) => m.PlanViewe
   loading: () => <div style={{ height: "44vh", minHeight: 280 }} aria-hidden />,
 });
 
-/** A worked example's Build Plan, with editable Target Dimensions, shown in the current display unit. */
-export function ExamplePlan({
-  title,
+/** A Design's Build Plan, with editable Target Dimensions, shown in the current display unit. */
+export function BuildPlanView({
   design,
-  initialTargetDimensions,
+  targetDimensions,
+  onTargetDimensionsChange,
 }: {
-  title: string;
   design: Design;
-  initialTargetDimensions: TargetDimensions;
+  targetDimensions: TargetDimensions;
+  onTargetDimensionsChange: (targetDimensions: TargetDimensions) => void;
 }) {
   const unit = useDisplayUnit();
-  const [targetDimensions, setTargetDimensions] = useState(initialTargetDimensions);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const result = buildPlan(design, targetDimensions, defaultStockCatalog, defaultSettings);
   const stock = (id: string) => defaultStockCatalog.find((s) => s.id === id);
@@ -42,8 +41,7 @@ export function ExamplePlan({
 
   return (
     <section>
-      <h1>{title}</h1>
-      <TargetDimensionsInput value={targetDimensions} onChange={setTargetDimensions} />
+      <TargetDimensionsInput value={targetDimensions} onChange={onTargetDimensionsChange} />
       <p>
         {length(width)} W × {length(height)} H × {length(depth)} D
       </p>
