@@ -3,8 +3,9 @@
 **What to build:** Builder Bro looks and feels like the approved design. Restyle every screen to `.scratch/v1/ui-design-brief.md` (ticket 01), including phone layouts and light/dark themes, without changing behaviour.
 
 **Blocked by:** 01, 09, 10, 13, 14, 15, 19
+**Stacked on:** issue/19-build-progress
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
 Spec: `.scratch/v1/spec.md`
 
@@ -30,3 +31,19 @@ Spec: `.scratch/v1/spec.md`
 - **New Project, Result:** the 3D view is drawn only when the Design builds with the current Stock Catalog. "+ Add Assembly" is now a menu button instead of a `<select>`.
 - **Fonts:** IBM Plex Sans and Mono load through `next/font/google`, which downloads them at build time and serves them from the app, so it counts as self-hosted and the browser never contacts Google.
 - **Not checked visually:** browsers can't launch in the sandbox. Phone/laptop layouts and the light and dark themes still need a human to look at them in a browser.
+
+Usage: Implementer 78 input, 64,208 output, 151,290 cache creation, 4,362,968 cache read; Review Session 24 input, 13,991 output, 104,606 cache creation, 1,170,616 cache read.
+
+**Review Session: Non-critical Findings**
+
+- The 3D tag (.stage-tag) shows measurements at 14 px, but the brief says measurements are never under 20 px. The brief also sets the size line at 14 px, so it is not fully consistent.
+- The error-outline selectors (.field input[aria-invalid], .field--error input) are more specific than :focus-visible, so fields with the error outline lose the --hot focus ring.
+- On the Edit side the Project name is an <input class=title-input> with no <h1> heading.
+- A Sample Project's Reference Image (with its source and licence) only shows under Edit > 'Reference Image'; the Plan side, where Samples open, doesn't show it.
+- Inconsistent JSX indentation in design-editor.tsx (Provider wrapper), project-screen.tsx (SampleProjectScreen props) and settings-screen.tsx (AI key input, Reset button, table wrapper); Prettier also flags these files, but the Gate doesn't run Prettier.
+- The brief's phone bottom sheet (14 px top radius) isn't built (the phone panel is a plain panel with a top border), and the deviation isn't listed in the Issue's ## Comments.
+- The Cut List is now one ticket per Part (as the brief asks) rather than the spec's grouped rows with a quantity (user story 26); the 1/3 circle keeps the grouping visible, so this is not treated as a contradiction.
+
+**Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-18-2026-12-25T23-47-12-419Z.log`).
+
+Usage: Body writer 2 input, 1,295 output, 80,057 cache creation, 12,023 cache read.
