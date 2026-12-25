@@ -21,6 +21,8 @@ export type SizingContext<P> = {
   stock(id: string | undefined): Stock;
   /** How thick a child that splits this Assembly's space is, along `axis`. */
   splitterThickness(child: DesignNode, axis: Axis, inheritedStockId?: string): number | undefined;
+  /** How thick a child applied over this Assembly's back is, if it is one. */
+  appliedBackThickness(child: DesignNode, inheritedStockId?: string): number | undefined;
 };
 
 /** The space handed to one child Assembly. */
@@ -35,6 +37,11 @@ export type SizingResult = {
   joints: Joint[];
   /** One entry per child, in the same order as `children`. */
   childBoxes: ChildBox[];
+  /**
+   * Joints that depend on Parts placed elsewhere in the Design, worked out
+   * once every Part has been placed.
+   */
+  lateJoints?: (allParts: readonly Part[]) => Joint[];
 };
 
 export type ParamHint = {
@@ -62,6 +69,10 @@ export type AssemblyDefinition<S extends z.ZodType> = {
     axis: Axis;
     thickness(params: z.infer<S>, lookup: StockLookup, inheritedStockId?: string): number;
   };
+  /** Present when this Assembly is applied over its parent's back, shrinking the parent's depth. */
+  appliedBack?: {
+    thickness(params: z.infer<S>, lookup: StockLookup, inheritedStockId?: string): number;
+  };
   size(ctx: SizingContext<z.infer<S>>): SizingResult;
   editorHints: EditorHints;
   /** How the Interpreter's prompt describes this Assembly. */
@@ -78,6 +89,9 @@ export type RegisteredAssembly = {
     axis: Axis;
     thickness(params: unknown, lookup: StockLookup, inheritedStockId?: string): number;
   };
+  appliedBack?: {
+    thickness(params: unknown, lookup: StockLookup, inheritedStockId?: string): number;
+  };
   size(ctx: SizingContext<unknown>): SizingResult;
   editorHints: EditorHints;
   interpreterDescription: string;
@@ -90,6 +104,9 @@ export function defineAssembly<S extends z.ZodType>(def: AssemblyDefinition<S>):
     splitter: def.splitter && {
       axis: def.splitter.axis,
       thickness: (params, lookup, inherited) => def.splitter!.thickness(parse(params), lookup, inherited),
+    },
+    appliedBack: def.appliedBack && {
+      thickness: (params, lookup, inherited) => def.appliedBack!.thickness(parse(params), lookup, inherited),
     },
     size: (ctx) => def.size({ ...ctx, params: parse(ctx.params) }),
   };

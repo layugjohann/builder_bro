@@ -39,34 +39,51 @@ function lumberCarcass(length: number, shelves: number): [Design, TargetDimensio
   return [carcass("2x2", shelves), { width: length + 2 * t, height: length, depth: t }];
 }
 
-describe("Shopping List for Example A without the Back Panel (golden)", () => {
+describe("Shopping List for Example A (golden)", () => {
   const kerf = 3;
-  const depth = 300; // no Back Panel yet, so Parts are the full depth wide
+  const depth = 300 - 5.5; // 294.5: the Back Panel shrinks the carcass depth
   // Strips are as wide as their widest Part: 4 fit across a sheet, 5 don't.
   const stripsPerSheet = 4;
   it("works out how many strips fit", () => {
-    expect(4 * depth + 3 * kerf).toBeLessThanOrEqual(sheetWidth); // 1209
-    expect(5 * depth + 4 * kerf).toBeGreaterThan(sheetWidth); // 1512
+    expect(4 * depth + 3 * kerf).toBeLessThanOrEqual(sheetWidth); // 1187
+    expect(5 * depth + 4 * kerf).toBeGreaterThan(sheetWidth); // 1484.5
     // A Side (1800) leaves no room for an 864 Part; an 864 strip takes 2 but not 3.
     expect(1800 + kerf + 864).toBeGreaterThan(sheetLength);
     expect(2 * 864 + kerf).toBeLessThanOrEqual(sheetLength);
     expect(3 * 864 + 2 * kerf).toBeGreaterThan(sheetLength);
   });
 
-  it("needs 2 sheets of 3/4\" plywood", () => {
+  it("needs 2 sheets of 3/4\" plywood and 1 sheet of 1/4\" plywood", () => {
     // 2 Side strips + ceil(5 / 2) = 3 strips of 864 Parts = 5 strips; 4 fit on a sheet.
     const strips = 2 + Math.ceil(5 / 2);
     expect(Math.ceil(strips / stripsPerSheet)).toBe(2);
+    // The 1800 × 900 Back Panel fits on one 2440 × 1220 sheet.
     const plan = planFor(exampleADesign, exampleATargetDimensions);
     expect(plan.shoppingList.stock).toEqual([
       { stockId: "plywood-3/4", kind: "sheet", length: sheetLength, quantity: 2 },
+      { stockId: "plywood-1/4", kind: "sheet", length: sheetLength, quantity: 1 },
+    ]);
+  });
+
+  it("counts the Hardware from the Joints", () => {
+    // 10 pocket-hole Joints 294.5 long: max(2, ceil(294.5 / 150)) = 2 each.
+    const pocketScrews = 10 * Math.max(2, Math.ceil(depth / 150));
+    // Back Panel (5.5 mm) butt-screwed: 2 Sides 1800 long, Top, Bottom and 3 Shelves 864 long.
+    const screwsPer = (length: number) => Math.max(2, Math.ceil(length / 200));
+    const backScrews = 2 * screwsPer(1800) + 2 * screwsPer(864) + 3 * screwsPer(864);
+    expect([pocketScrews, backScrews]).toEqual([20, 43]);
+    const plan = planFor(exampleADesign, exampleATargetDimensions);
+    expect(plan.shoppingList.hardware.map(({ name, quantity }) => ({ name, quantity }))).toEqual([
+      { name: '1-1/4" coarse pocket screw', quantity: pocketScrews },
+      { name: '#6 × 3/4" screw', quantity: backScrews },
+      { name: "Wood glue (bottle)", quantity: 1 },
     ]);
   });
 
   it("never rotates a Part: its length runs along the sheet's long side", () => {
     const plan = planFor(exampleADesign, exampleATargetDimensions);
     const sheets = plan.stockLayouts.filter((l) => l.kind === "sheet");
-    expect(sheets).toHaveLength(2);
+    expect(sheets).toHaveLength(3);
     const placed: string[] = [];
     for (const sheet of sheets) {
       expect(sheet.length).toBe(sheetLength);
@@ -90,7 +107,8 @@ describe("Shopping List for Example A without the Back Panel (golden)", () => {
       expect(across).toBeLessThanOrEqual(sheetWidth);
     }
     expect(placed.sort()).toEqual(plan.parts.map((p) => p.id).sort());
-    expect(sheets.flatMap((s) => s.strips).map((s) => s.width)).toEqual([depth, depth, depth, depth, depth]);
+    const stripWidths = sheets.filter((s) => s.stockId === "plywood-3/4").flatMap((s) => s.strips).map((s) => s.width);
+    expect(stripWidths).toEqual([depth, depth, depth, depth, depth]);
   });
 });
 

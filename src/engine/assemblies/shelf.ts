@@ -6,7 +6,7 @@ import { defineAssembly } from "./definition";
 const paramsSchema = z.object({
   /** Defaults to the parent Assembly's Stock. */
   stockId: z.string().optional(),
-  joint: z.enum(["pocket-hole"]).default("pocket-hole"),
+  joint: z.enum(["pocket-hole", "butt-screw"]).default("pocket-hole"),
 });
 
 /** A horizontal panel spanning its parent's interior, joined to the parent's sides. */
