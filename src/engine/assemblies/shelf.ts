@@ -19,6 +19,7 @@ export const shelf = defineAssembly({
     axis: "z",
     thickness: (params, lookup, inheritedStockId) =>
       lookup.stock(params.stockId ?? inheritedStockId).thickness,
+    partId: (assemblyPath) => `${assemblyPath}/shelf`,
   },
   size(ctx) {
     const { params, box, assemblyPath } = ctx;
@@ -51,5 +52,6 @@ export const shelf = defineAssembly({
   },
   interpreterDescription:
     "A horizontal panel inside a Carcass. Each Shelf adds one Bay; count the visible shelves, " +
-    "not including the carcass top and bottom.",
+    "not including the carcass top and bottom. With Dividers, list each column's Shelves just before " +
+    "the Divider to their right (the last column's after the last Divider).",
 });

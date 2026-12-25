@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { Axis } from "../geometry";
-import type { Bay, BuildError, Joint, Part, Placement, Stock, StockCatalog } from "../types";
+import type { Bay, BayMode, BuildError, Joint, Part, Placement, Stock, StockCatalog } from "../types";
 import type { DesignNode } from "../design";
 import type { Span } from "../rules/context";
 
@@ -24,8 +24,17 @@ export type SizingContext<P> = {
   fail(error: BuildError): never;
   /** How thick a child that splits this Assembly's space is, along `axis`. */
   splitterThickness(child: DesignNode, axis: Axis, inheritedStockId?: string): number | undefined;
+  /**
+   * The Bay modes a splitting child sets for the space after it (e.g. the
+   * column to a Divider's right), if it sets any.
+   */
+  splitterBayModes(child: DesignNode): BayMode[] | undefined;
+  /** The id of the Part the child at `index` splits this Assembly's space with. */
+  splitterPartId(index: number): string;
   /** How thick a child applied over this Assembly's back is, if it is one. */
   appliedBackThickness(child: DesignNode, inheritedStockId?: string): number | undefined;
+  /** How thick a child applied over this Assembly's front is, if it is one. */
+  appliedFrontThickness(child: DesignNode, inheritedStockId?: string): number | undefined;
 };
 
 /** The space handed to one child Assembly. */
@@ -51,7 +60,6 @@ export type SizingResult = {
   spans?: Span[];
 };
 
-
 export type ParamHint = {
   label: string;
   control: "stock" | "select" | "number" | "bays";
@@ -76,9 +84,17 @@ export type AssemblyDefinition<S extends z.ZodType> = {
   splitter?: {
     axis: Axis;
     thickness(params: z.infer<S>, lookup: StockLookup, inheritedStockId?: string): number;
+    /** The Bay modes this splitter sets for the space after it, if any. */
+    bayModes?(params: z.infer<S>): BayMode[];
+    /** The id of the Part that does the splitting, given this Assembly's path. */
+    partId(assemblyPath: string): string;
   };
   /** Present when this Assembly is applied over its parent's back, shrinking the parent's depth. */
   appliedBack?: {
+    thickness(params: z.infer<S>, lookup: StockLookup, inheritedStockId?: string): number;
+  };
+  /** Present when this Assembly is applied over its parent's front, shrinking the parent's depth. */
+  appliedFront?: {
     thickness(params: z.infer<S>, lookup: StockLookup, inheritedStockId?: string): number;
   };
   size(ctx: SizingContext<z.infer<S>>): SizingResult;
@@ -96,8 +112,13 @@ export type RegisteredAssembly = {
   splitter?: {
     axis: Axis;
     thickness(params: unknown, lookup: StockLookup, inheritedStockId?: string): number;
+    bayModes?(params: unknown): BayMode[];
+    partId(assemblyPath: string): string;
   };
   appliedBack?: {
+    thickness(params: unknown, lookup: StockLookup, inheritedStockId?: string): number;
+  };
+  appliedFront?: {
     thickness(params: unknown, lookup: StockLookup, inheritedStockId?: string): number;
   };
   size(ctx: SizingContext<unknown>): SizingResult;
@@ -112,9 +133,14 @@ export function defineAssembly<S extends z.ZodType>(def: AssemblyDefinition<S>):
     splitter: def.splitter && {
       axis: def.splitter.axis,
       thickness: (params, lookup, inherited) => def.splitter!.thickness(parse(params), lookup, inherited),
+      bayModes: def.splitter.bayModes && ((params) => def.splitter!.bayModes!(parse(params))),
+      partId: def.splitter.partId,
     },
     appliedBack: def.appliedBack && {
       thickness: (params, lookup, inherited) => def.appliedBack!.thickness(parse(params), lookup, inherited),
+    },
+    appliedFront: def.appliedFront && {
+      thickness: (params, lookup, inherited) => def.appliedFront!.thickness(parse(params), lookup, inherited),
     },
     size: (ctx) => def.size({ ...ctx, params: parse(ctx.params) }),
   };
