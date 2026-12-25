@@ -4,7 +4,8 @@
 
 **Blocked by:** 11, 13
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/16
 
 Spec: `.scratch/v1/spec.md` (stories 57–60, Project Store). Design: `.scratch/v1/ui-design-brief.md` (Project · Plan, Project · Edit).
 
@@ -28,3 +29,5 @@ Usage: Implementer 40 input, 23,368 output, 78,650 cache creation, 1,310,638 cac
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-19-2026-12-25T23-33-00-599Z.log`).
 
 Usage: Body writer 2 input, 1,527 output, 36,530 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/16
