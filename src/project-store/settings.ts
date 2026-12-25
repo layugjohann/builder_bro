@@ -37,15 +37,86 @@ const stockSchema = z
     lengths: z.array(positiveLength).min(1),
     preferredLength: positiveLength,
   })
-  .strict();
+  .strict()
+  .refine((stock) => stock.lengths.includes(stock.preferredLength), {
+    message: "the preferred length must be one of the Stock's lengths",
+    path: ["preferredLength"],
+  });
+
+/** A Stock Catalog: every Stock id is unique, so a Design's Stock choice names exactly one item. */
+export const stockCatalogSchema = z.array(stockSchema).superRefine((catalog, ctx) => {
+  const seen = new Set<string>();
+  catalog.forEach((stock, index) => {
+    if (seen.has(stock.id)) {
+      ctx.addIssue({ code: "custom", message: `another Stock already has the id "${stock.id}"`, path: [index, "id"] });
+    }
+    seen.add(stock.id);
+  });
+});
 
 export const appSettingsSchema = z
   .object({
     schemaVersion: z.literal(settingsSchemaVersion),
-    stockCatalog: z.array(stockSchema),
+    stockCatalog: stockCatalogSchema,
     kerf: z.number().nonnegative(),
     ownedToolIds: z.array(z.string()),
     displayUnit: z.enum(["imperial", "mm"]),
     visitorApiKey: z.string().nullable(),
   })
   .strict() satisfies z.ZodType<AppSettings>;
+
+/** Settings as written to an export file: everything but the visitor API key, which never leaves this browser. */
+export type SettingsFile = Omit<AppSettings, "visitorApiKey">;
+
+const settingsFileSchema = appSettingsSchema.omit({ visitorApiKey: true }) satisfies z.ZodType<SettingsFile>;
+
+/** Settings that can't be read from a file: not Settings, from a newer app, or invalid. */
+export class SettingsReadError extends Error {
+  override readonly name = "SettingsReadError";
+}
+
+/** The Settings as the contents of a JSON file, without the visitor API key. */
+export function settingsToFile(settings: AppSettings): string {
+  const file: SettingsFile = {
+    schemaVersion: settings.schemaVersion,
+    stockCatalog: settings.stockCatalog,
+    kerf: settings.kerf,
+    ownedToolIds: settings.ownedToolIds,
+    displayUnit: settings.displayUnit,
+  };
+  return JSON.stringify(file, null, 2);
+}
+
+/**
+ * Reads an exported Settings file. Throws a `SettingsReadError` with a
+ * plain-language message when it can't be read.
+ */
+export function settingsFromFile(json: string): SettingsFile {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    throw new SettingsReadError("This file isn't Builder Bro Settings: it isn't valid JSON.");
+  }
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new SettingsReadError("This file isn't Builder Bro Settings.");
+  }
+  const version = (raw as { schemaVersion?: unknown }).schemaVersion;
+  if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
+    throw new SettingsReadError("This file isn't Builder Bro Settings: it has no valid schemaVersion.");
+  }
+  if (version > settingsSchemaVersion) {
+    throw new SettingsReadError(
+      `These Settings were saved by a newer version of Builder Bro (Settings schema version ${version}). ` +
+        `This app reads Settings up to schema version ${settingsSchemaVersion}. Update the app, then try again.`,
+    );
+  }
+  const parsed = settingsFileSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new SettingsReadError(
+      `This file isn't valid Builder Bro Settings: it's invalid at ${issue.path.join(".") || "its root"}: ${issue.message}`,
+    );
+  }
+  return raw as SettingsFile;
+}

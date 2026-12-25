@@ -1,4 +1,4 @@
-import type { BuildWarning, HardwareItem, Tool } from "../types";
+import type { BuildWarning, HardwareItem, ToolListItem } from "../types";
 import type { RuleContext } from "./context";
 import { hardwareRules } from "./hardware/registry";
 import { toolRules } from "./tools/registry";
@@ -17,11 +17,15 @@ export function countHardware(ctx: RuleContext): HardwareItem[] {
   return [...items.values()];
 }
 
-/** Runs every Tool rule, de-duplicating by id in rule order. */
-export function listTools(ctx: RuleContext): Tool[] {
-  const tools = new Map<string, Tool>();
+/** Runs every Tool rule, de-duplicating by id in rule order, and marks each tool owned or not. */
+export function listTools(ctx: RuleContext, ownedToolIds: readonly string[]): ToolListItem[] {
+  const owned = new Set(ownedToolIds);
+  const tools = new Map<string, ToolListItem>();
   for (const rule of toolRules) {
-    for (const tool of rule.tools(ctx)) if (!tools.has(tool.id)) tools.set(tool.id, tool);
+    if (!rule.applies(ctx)) continue;
+    for (const tool of rule.tools) {
+      if (!tools.has(tool.id)) tools.set(tool.id, { ...tool, owned: owned.has(tool.id) });
+    }
   }
   return [...tools.values()];
 }

@@ -10,7 +10,11 @@ export type Placement = { min: Vec3; size: Vec3 };
 
 export type TargetDimensions = { width: number; height: number; depth: number };
 
-export type Settings = { kerf: number };
+export type Settings = {
+  kerf: number;
+  /** Ids of the tools the user already owns; the Tool List marks each tool owned ("have") or not ("need"). */
+  ownedToolIds?: readonly string[];
+};
 
 export type StockKind = "lumber" | "sheet";
 
@@ -91,15 +95,18 @@ export type HardwareItem = { id: string; name: string; quantity: number };
 
 export type ShoppingList = { stock: ShoppingListStockItem[]; hardware: HardwareItem[] };
 
-/** One entry in the Tool List. */
+/** A tool a Tool rule can add to the Tool List. */
 export type Tool = { id: string; name: string };
+
+/** One entry in the Tool List: a tool, and whether the user owns it ("have") or not ("need"). */
+export type ToolListItem = Tool & { owned: boolean };
 
 export type BuildPlan = {
   parts: Part[];
   joints: Joint[];
   cutList: CutListEntry[];
   shoppingList: ShoppingList;
-  toolList: Tool[];
+  toolList: ToolListItem[];
   /** The packing result behind the Shopping List. */
   stockLayouts: StockLayout[];
   /** Cautions about a plan that may build badly. They never block a Build Plan. */

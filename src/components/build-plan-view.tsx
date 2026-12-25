@@ -2,10 +2,11 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { buildPlan, defaultSettings, defaultStockCatalog, type Design, type TargetDimensions } from "@/engine";
+import { buildPlan, type Design, type TargetDimensions } from "@/engine";
 import { formatLength, formatLumberLength, formatMessageLengths } from "@/units/format";
 import { DesignEditor } from "./design-editor";
 import { TargetDimensionsInput } from "./target-dimensions-input";
+import { useSettings } from "./settings";
 import { useDisplayUnit } from "./units";
 
 // three.js needs a browser, so the 3D view is left out of the server render.
@@ -31,11 +32,13 @@ export function BuildPlanView({
 }) {
   const unit = useDisplayUnit();
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
+  const { settings, updateSettings } = useSettings();
+  const { stockCatalog, kerf, ownedToolIds } = settings;
   const result = useMemo(
-    () => buildPlan(design, targetDimensions, defaultStockCatalog, defaultSettings),
-    [design, targetDimensions],
+    () => buildPlan(design, targetDimensions, stockCatalog, { kerf, ownedToolIds }),
+    [design, targetDimensions, stockCatalog, kerf, ownedToolIds],
   );
-  const stock = (id: string) => defaultStockCatalog.find((s) => s.id === id);
+  const stock = (id: string) => stockCatalog.find((s) => s.id === id);
   const stockName = (id: string) => stock(id)?.name ?? id;
   const length = (mm: number) => formatLength(mm, unit);
   const { width, height, depth } = targetDimensions;
@@ -52,7 +55,7 @@ export function BuildPlanView({
   const editor = (
     <DesignEditor
       design={design}
-      stockCatalog={defaultStockCatalog}
+      stockCatalog={stockCatalog}
       onChange={onDesignChange}
       selectedAssemblyPath={selectedPart?.assemblyPath ?? null}
     />
@@ -152,11 +155,41 @@ export function BuildPlanView({
             </tbody>
           </table>
           <h2>Tool List</h2>
-          <ul>
-            {result.plan.toolList.map((tool) => (
-              <li key={tool.id}>{tool.name}</li>
-            ))}
-          </ul>
+          <p>Tick the tools you own. They&apos;re remembered for every Project in Settings.</p>
+          {[
+            { heading: "Need", tools: result.plan.toolList.filter((tool) => !tool.owned) },
+            { heading: "Have", tools: result.plan.toolList.filter((tool) => tool.owned) },
+          ].map(({ heading, tools }) => (
+            <section key={heading} aria-label={`Tools you ${heading.toLowerCase()}`}>
+              <h3>
+                {heading} ({tools.length})
+              </h3>
+              {tools.length === 0 ? (
+                <p>{heading === "Need" ? "You own every tool this Build Plan needs." : "None yet."}</p>
+              ) : (
+                <ul>
+                  {tools.map((tool) => (
+                    <li key={tool.id}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={tool.owned}
+                          onChange={(e) =>
+                            updateSettings({
+                              ownedToolIds: e.target.checked
+                                ? [...ownedToolIds, tool.id]
+                                : ownedToolIds.filter((id) => id !== tool.id),
+                            })
+                          }
+                        />{" "}
+                        {tool.owned ? "Have" : "Need"} · {tool.name}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
           <h2>Build Warnings</h2>
           {result.plan.warnings.length === 0 ? (
             <p>None.</p>

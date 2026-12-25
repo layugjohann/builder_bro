@@ -1,21 +1,11 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
-import { defaultDisplayUnit, type DisplayUnit } from "@/units/format";
+import type { DisplayUnit } from "@/units/format";
+import { useSettings } from "./settings";
 
-type UnitContextValue = { unit: DisplayUnit; setUnit: (unit: DisplayUnit) => void };
-
-const UnitContext = createContext<UnitContextValue>({ unit: defaultDisplayUnit, setUnit: () => {} });
-
-/** Holds the page-wide display unit, imperial by default. */
-export function UnitProvider({ children }: { children: ReactNode }) {
-  const [unit, setUnit] = useState<DisplayUnit>(defaultDisplayUnit);
-  return <UnitContext.Provider value={{ unit, setUnit }}>{children}</UnitContext.Provider>;
-}
-
-/** The display unit every dimension on the page is shown in. */
+/** The display unit every dimension on the page is shown in: the saved unit preference, imperial by default. */
 export function useDisplayUnit(): DisplayUnit {
-  return useContext(UnitContext).unit;
+  return useSettings().settings.displayUnit;
 }
 
 const options: { unit: DisplayUnit; label: string }[] = [
@@ -23,9 +13,10 @@ const options: { unit: DisplayUnit; label: string }[] = [
   { unit: "mm", label: "mm" },
 ];
 
-/** A segmented in/mm switch that changes every dimension on the page. */
+/** A segmented in/mm switch that changes every dimension on the page and is remembered. */
 export function UnitToggle() {
-  const { unit, setUnit } = useContext(UnitContext);
+  const { settings, updateSettings } = useSettings();
+  const unit = settings.displayUnit;
   return (
     <div role="group" aria-label="Units">
       {options.map((option) => (
@@ -33,7 +24,7 @@ export function UnitToggle() {
           key={option.unit}
           type="button"
           aria-pressed={unit === option.unit}
-          onClick={() => setUnit(option.unit)}
+          onClick={() => updateSettings({ displayUnit: option.unit })}
           style={{ fontWeight: unit === option.unit ? "bold" : "normal" }}
         >
           {option.label}
