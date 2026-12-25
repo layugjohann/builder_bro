@@ -5,7 +5,8 @@
 **Blocked by:** 02, 15
 **Stacked on:** issue/15-photo-to-design-fake
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/14
 
 Spec: `.scratch/v1/spec.md`
 
@@ -39,3 +40,7 @@ Usage: Implementer 66 input, 24,012 output, 77,513 cache creation, 1,923,827 cac
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-16-2026-12-25T23-07-49-145Z.log`).
 
 Usage: Body writer 2 input, 1,286 output, 35,635 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/14
+
+Stacked on Base Issue 15: this Pull Request targets `issue/15-photo-to-design-fake`, the branch of https://github.com/layugjohann/builder_bro/pull/13. Merge that Pull Request first.
