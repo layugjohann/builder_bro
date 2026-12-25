@@ -5,7 +5,7 @@
 **Blocked by:** 04
 **Stacked on:** issue/04-packing-and-shopping-list
 
-**Status:** awaiting-merge
+**Status:** done
 **Pull Request:** https://github.com/layugjohann/builder_bro/pull/3
 
 Spec: `.scratch/v1/spec.md`

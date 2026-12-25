@@ -5,7 +5,7 @@
 **Blocked by:** 03
 **Stacked on:** issue/03-tracer-bookcase-cut-list
 
-**Status:** awaiting-merge
+**Status:** done
 **Pull Request:** https://github.com/layugjohann/builder_bro/pull/2
 
 Spec: `.scratch/v1/spec.md`
