@@ -153,6 +153,9 @@ export function ProjectList() {
   return (
     <>
       {error && <p role="alert">{error}</p>}
+      <p>
+        <Link href="/new">+ New Project from a photo</Link> <span>Upload a photo of furniture you like.</span>
+      </p>
       <button type="button" onClick={() => void startFromScratch()}>
         + New Project from scratch
       </button>{" "}

@@ -14,6 +14,11 @@ export type AppSettings = {
   displayUnit: DisplayUnit;
   /** A visitor's own Gemini API key. Stored only in this browser, never sent anywhere but the AI proxy. */
   visitorApiKey: string | null;
+  /**
+   * The owner passcode, which unlocks the server's own key at the AI proxy. Stored only in this browser.
+   * Missing in Settings saved before it existed.
+   */
+  ownerPasscode?: string | null;
 };
 
 export const defaultAppSettings: AppSettings = {
@@ -23,6 +28,7 @@ export const defaultAppSettings: AppSettings = {
   ownedToolIds: [],
   displayUnit: defaultDisplayUnit,
   visitorApiKey: null,
+  ownerPasscode: null,
 };
 
 const positiveLength = z.number().positive();
@@ -62,20 +68,27 @@ export const appSettingsSchema = z
     ownedToolIds: z.array(z.string()),
     displayUnit: z.enum(["imperial", "mm"]),
     visitorApiKey: z.string().nullable(),
+    ownerPasscode: z.string().nullable().optional(),
   })
   .strict() satisfies z.ZodType<AppSettings>;
 
-/** Settings as written to an export file: everything but the visitor API key, which never leaves this browser. */
-export type SettingsFile = Omit<AppSettings, "visitorApiKey">;
+/**
+ * Settings as written to an export file: everything but the visitor API key
+ * and the owner passcode, which never leave this browser.
+ */
+export type SettingsFile = Omit<AppSettings, "visitorApiKey" | "ownerPasscode">;
 
-const settingsFileSchema = appSettingsSchema.omit({ visitorApiKey: true }) satisfies z.ZodType<SettingsFile>;
+const settingsFileSchema = appSettingsSchema.omit({
+  visitorApiKey: true,
+  ownerPasscode: true,
+}) satisfies z.ZodType<SettingsFile>;
 
 /** Settings that can't be read from a file: not Settings, from a newer app, or invalid. */
 export class SettingsReadError extends Error {
   override readonly name = "SettingsReadError";
 }
 
-/** The Settings as the contents of a JSON file, without the visitor API key. */
+/** The Settings as the contents of a JSON file, without the visitor API key or the owner passcode. */
 export function settingsToFile(settings: AppSettings): string {
   const file: SettingsFile = {
     schemaVersion: settings.schemaVersion,

@@ -22,6 +22,57 @@ function download(fileName: string, contents: string) {
   URL.revokeObjectURL(url);
 }
 
+/** Describes which AI access the browser will use; the AI proxy uses the passcode first when it's correct. */
+function aiAccessState(visitorApiKey: string | null, ownerPasscode: string | null | undefined): string {
+  if (ownerPasscode?.trim()) return visitorApiKey?.trim() ? "Using owner access (your key is the fallback)" : "Using owner access";
+  if (visitorApiKey?.trim()) return "Using your key";
+  return "No AI access";
+}
+
+/** A visitor's own Gemini key and the owner passcode. Both are kept only in this browser. */
+function AiAccessSection() {
+  const { settings, updateSettings } = useSettings();
+  const optional = (value: string) => (value.trim() === "" ? null : value.trim());
+  return (
+    <section aria-labelledby="ai-access-heading">
+      <h2 id="ai-access-heading">AI access</h2>
+      <p>
+        <label>
+          Gemini API key{" "}
+          <input
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={settings.visitorApiKey ?? ""}
+            onChange={(e) => updateSettings({ visitorApiKey: optional(e.target.value) })}
+          />
+        </label>
+      </p>
+      <p>
+        <small>
+          Stored only in this browser. Each photo request sends it through the app&apos;s server to Google, which uses
+          it for that request only and never stores or logs it.{" "}
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
+            How to get a free key
+          </a>
+        </small>
+      </p>
+      <p>
+        <label>
+          Owner passcode{" "}
+          <input
+            type="password"
+            autoComplete="off"
+            value={settings.ownerPasscode ?? ""}
+            onChange={(e) => updateSettings({ ownerPasscode: optional(e.target.value) })}
+          />
+        </label>
+      </p>
+      <p role="status">{aiAccessState(settings.visitorApiKey, settings.ownerPasscode)}</p>
+    </section>
+  );
+}
+
 /** Units, Kerf, the tools the user owns and their Stock Catalog, each saved as soon as it changes. */
 export function SettingsScreen() {
   const { settings, loaded, updateSettings, replaceSettings, saveError } = useSettings();
@@ -103,11 +154,13 @@ export function SettingsScreen() {
         </button>
       </section>
 
+      <AiAccessSection />
+
       <section aria-labelledby="backup-heading">
         <h2 id="backup-heading">Export and import</h2>
         <p>
-          Save these Settings as a file to back them up or move them to another device. Your Gemini API key is never
-          included.
+          Save these Settings as a file to back them up or move them to another device. Your Gemini API key and owner
+          passcode are never included.
         </p>
         <button type="button" onClick={() => void exportSettings()}>
           Export Settings

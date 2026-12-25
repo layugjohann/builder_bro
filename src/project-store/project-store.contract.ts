@@ -290,6 +290,31 @@ export function projectStoreContract(name: string, makeAdapter: AdapterFactory) 
         expect(await target.getSettings()).toEqual({ ...customSettings, visitorApiKey: "mine" });
       });
 
+      it("stores the visitor API key and owner passcode only in this browser: never in an export", async () => {
+        const store = await freshStore();
+        await store.saveSettings({ ...customSettings, visitorApiKey: "visitor-secret", ownerPasscode: "owner-secret" });
+        const project = createProject("Bookcase", { width: 900, height: 1800, depth: 300 });
+        await store.save(project);
+
+        expect(await store.getSettings()).toMatchObject({ visitorApiKey: "visitor-secret", ownerPasscode: "owner-secret" });
+        const exports = [await store.exportSettings(), await store.export(project.id)].join("\n");
+        expect(exports).not.toContain("visitor-secret");
+        expect(exports).not.toContain("owner-secret");
+
+        const otherBrowser = await freshStore();
+        await otherBrowser.saveSettings({ ...defaultAppSettings, ownerPasscode: "theirs" });
+        await otherBrowser.importSettings(await store.exportSettings());
+        expect(await otherBrowser.getSettings()).toMatchObject({ visitorApiKey: null, ownerPasscode: "theirs" });
+      });
+
+      it("reads Settings saved before the owner passcode existed", async () => {
+        const { adapter } = await makeAdapter();
+        const { ownerPasscode: _omitted, ...older } = { ...customSettings, visitorApiKey: "mine" };
+        void _omitted;
+        await adapter.putSettingsRecord(older);
+        expect(await createProjectStore(adapter).getSettings()).toEqual(older);
+      });
+
       it("rejects a file that isn't JSON", async () => {
         await expect((await freshStore()).importSettings("nope")).rejects.toThrow(
           "This file isn't Builder Bro Settings: it isn't valid JSON.",

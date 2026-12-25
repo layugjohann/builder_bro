@@ -4,7 +4,8 @@
 
 **Blocked by:** 13
 
-**Status:** ready-for-agent
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/13
 
 Spec: `.scratch/v1/spec.md`
 
@@ -14,3 +15,21 @@ Spec: `.scratch/v1/spec.md`
 - [ ] A visitor key is stored only in that browser
 - [ ] A notice tells users not to upload sensitive photos
 - [ ] The full flow works locally with the Fake adapter
+
+## Comments
+
+Usage: Implementer 82 input, 46,046 output, 119,827 cache creation, 3,779,285 cache read; Review Session 44 input, 9,596 output, 67,802 cache creation, 1,528,303 cache read.
+
+**Review Session: Non-critical Findings**
+
+- Settings → AI access shows 'Using owner access' as soon as any passcode is typed, even a wrong one; the passcode is only checked at the proxy. Something like 'Owner passcode set' would be more accurate.
+- When the request has a wrong owner passcode and a visitor key, the proxy quietly falls back to the visitor key without telling the user the passcode was wrong.
+- errorMessage() is duplicated in photo-project-flow.tsx and settings.tsx; measurementParams/bayParams/stockParams in prompt.ts repeat the same filter-by-control logic and could share one helper.
+- The contract test 'reads Settings saved before the owner passcode existed' uses `void _omitted` to silence the unused-variable lint; a rest-omit helper or a lint-ignore pattern would be cleaner.
+- Not verified in a browser (no browser in the sandbox): a person should run the full Fake-adapter flow, covering photo upload, the progress display, landing in the editor, the Unsupported → empty Design path and the doors notice. The full test suite, lint and typecheck also couldn't be re-run after the fix because `npm ci` couldn't reach the npm registry and left node_modules empty.
+
+**Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-15-2026-12-25T19-24-18-357Z.log`).
+
+Usage: Body writer 2 input, 1,555 output, 62,569 cache creation, 0 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/13
