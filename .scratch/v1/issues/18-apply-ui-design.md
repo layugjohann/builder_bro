@@ -5,7 +5,8 @@
 **Blocked by:** 01, 09, 10, 13, 14, 15, 19
 **Stacked on:** issue/19-build-progress
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/17
 
 Spec: `.scratch/v1/spec.md`
 
@@ -47,3 +48,7 @@ Usage: Implementer 78 input, 64,208 output, 151,290 cache creation, 4,362,968 ca
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-18-2026-12-25T23-47-12-419Z.log`).
 
 Usage: Body writer 2 input, 1,295 output, 80,057 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/17
+
+Stacked on Base Issue 19: this Pull Request targets `issue/19-build-progress`, the branch of https://github.com/layugjohann/builder_bro/pull/16. Merge that Pull Request first.
