@@ -1,10 +1,17 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { buildPlan, defaultSettings, defaultStockCatalog, type Design, type TargetDimensions } from "@/engine";
 import { formatLength, formatLumberLength, formatMessageLengths } from "@/units/format";
 import { TargetDimensionsInput } from "./target-dimensions-input";
 import { useDisplayUnit } from "./units";
+
+// three.js needs a browser, so the 3D view is left out of the server render.
+const PlanViewer = dynamic(() => import("./plan-viewer").then((m) => m.PlanViewer), {
+  ssr: false,
+  loading: () => <div style={{ height: "44vh", minHeight: 280 }} aria-hidden />,
+});
 
 /** A worked example's Build Plan, with editable Target Dimensions, shown in the current display unit. */
 export function ExamplePlan({
@@ -18,11 +25,20 @@ export function ExamplePlan({
 }) {
   const unit = useDisplayUnit();
   const [targetDimensions, setTargetDimensions] = useState(initialTargetDimensions);
+  const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const result = buildPlan(design, targetDimensions, defaultStockCatalog, defaultSettings);
   const stock = (id: string) => defaultStockCatalog.find((s) => s.id === id);
   const stockName = (id: string) => stock(id)?.name ?? id;
   const length = (mm: number) => formatLength(mm, unit);
   const { width, height, depth } = targetDimensions;
+  const plan = result.ok ? result.plan : null;
+  const selectedPart = plan?.parts.find((p) => p.id === selectedPartId);
+  // Selecting a Part highlights every identical Part: its whole Cut List row.
+  const selectedEntry = selectedPart && plan?.cutList.find((entry) => entry.partIds.includes(selectedPart.id));
+  const selectedLabel =
+    selectedPart &&
+    `${selectedPart.name} · ${length(selectedPart.length)} × ${length(selectedPart.width)} × ${length(selectedPart.thickness)}` +
+      (selectedEntry && selectedEntry.quantity > 1 ? ` · ${selectedEntry.name} ×${selectedEntry.quantity}` : "");
 
   return (
     <section>
@@ -33,6 +49,12 @@ export function ExamplePlan({
       </p>
       {result.ok ? (
         <>
+          <PlanViewer
+            parts={result.plan.parts}
+            selectedPartIds={selectedEntry?.partIds ?? []}
+            onSelectPart={setSelectedPartId}
+            label={selectedLabel ?? null}
+          />
           <h2>Cut List</h2>
           <table>
             <thead>
@@ -45,7 +67,11 @@ export function ExamplePlan({
             </thead>
             <tbody>
               {result.plan.cutList.map((entry) => (
-                <tr key={entry.partIds[0]}>
+                <tr
+                  key={entry.partIds[0]}
+                  aria-selected={entry === selectedEntry}
+                  style={entry === selectedEntry ? { background: "#ffd23f", color: "#111111" } : undefined}
+                >
                   <td>{entry.name}</td>
                   <td>{entry.quantity}</td>
                   <td>
