@@ -4,7 +4,8 @@
 
 **Blocked by:** 03
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/4
 
 Spec: `.scratch/v1/spec.md`
 
@@ -31,3 +32,5 @@ Usage: Implementer 40 input, 29,273 output, 81,004 cache creation, 1,314,719 cac
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-06-2026-12-25T11-04-55-518Z.log`).
 
 Usage: Body writer 2 input, 1,303 output, 39,340 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/4
