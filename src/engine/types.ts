@@ -60,10 +60,41 @@ export type CutListEntry = {
   partIds: string[];
 };
 
+/** One cut on a board: `offset` is where the Part starts along the board. */
+export type BoardCut = { partId: string; offset: number; length: number };
+
+/** One board of lumber and the Parts cut from it. */
+export type BoardLayout = { kind: "board"; stockId: string; length: number; cuts: BoardCut[] };
+
+/** One cut along a strip: `offset` is where the Part starts along the sheet's length. */
+export type SheetCut = { partId: string; offset: number; length: number; width: number };
+
+/** A strip ripped along the sheet's length; `offset` is where it starts across the sheet. */
+export type SheetStrip = { offset: number; width: number; cuts: SheetCut[] };
+
+/** One sheet and the strips ripped from it. */
+export type SheetLayout = { kind: "sheet"; stockId: string; length: number; width: number; strips: SheetStrip[] };
+
+/** How the Parts are packed onto one Stock item, for a future cutting-layout view. */
+export type StockLayout = BoardLayout | SheetLayout;
+
+export type ShoppingListStockItem = {
+  stockId: string;
+  kind: StockKind;
+  /** The board (or sheet) length to buy. */
+  length: number;
+  quantity: number;
+};
+
+export type ShoppingList = { stock: ShoppingListStockItem[] };
+
 export type BuildPlan = {
   parts: Part[];
   joints: Joint[];
   cutList: CutListEntry[];
+  shoppingList: ShoppingList;
+  /** The packing result behind the Shopping List. */
+  stockLayouts: StockLayout[];
 };
 
 export type BuildErrorCode = "invalid-design" | "unknown-stock";
