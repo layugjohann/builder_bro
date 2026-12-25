@@ -239,7 +239,14 @@ function Field({
         </label>
       );
     case "length":
-      return <LengthField label={field.label} value={typeof value === "number" ? value : 0} onChange={onChange} />;
+      return (
+        <LengthField
+          label={field.label}
+          value={typeof value === "number" ? value : 0}
+          onChange={onChange}
+          allowZero={field.min !== null && field.min <= 0 && !field.exclusiveMin}
+        />
+      );
     case "number":
       return <NumberField label={field.label} value={typeof value === "number" ? value : 0} onChange={onChange} />;
     case "bays":
