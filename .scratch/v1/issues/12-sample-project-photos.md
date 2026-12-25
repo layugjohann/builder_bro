@@ -31,3 +31,11 @@ Both Sample Projects now have a Reference Image. Each one's source and licence a
 **UI:** the Sample Projects list shows a thumbnail of each image. The Sample Project screen and the Project editor (which copies inherit) show the image with a "Photo source" link and the licence.
 
 **Not checked visually:** browsers can't launch in the sandbox, so a human needs to check how the images look in the UI.
+
+**Reviewer: Desk licence date corrected**
+
+The Implementer's note says the Desk photo "was uploaded from Unsplash in 2017, when Unsplash photos were published under CC0". That reason is wrong. Commons copied the file on 20 August 2017, after Unsplash dropped CC0 on 5 June 2017. The photo is CC0 for a different reason: Commons dates it to 7 November 2014 on Unsplash, which is before the change. `public/samples/SOURCES.md` now gives that reason.
+
+Commons still lists the file under "Images from Unsplash (review needed)", so no reviewer has confirmed its licence yet. A human should accept that risk or swap in another photo.
+
+Nobody has checked the images visually in the UI yet; browsers can't launch in the sandbox.

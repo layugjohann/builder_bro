@@ -15,5 +15,6 @@ Notes:
 - `bookcase.webp`: an empty open bookcase with plain sides and shelves, like the Bookcase
   Sample Project's carcass and Shelves.
 - `desk.webp`: a wooden table with square legs, aprons under the top and a plain top, like the
-  Desk Sample Project's Top on a Table Base. Wikimedia Commons lists it as CC0; it was uploaded
-  from Unsplash in 2017, when Unsplash photos were published under CC0.
+  Desk Sample Project's Top on a Table Base. Wikimedia Commons lists it as CC0. The photo is
+  dated 7 November 2014 on Unsplash, before Unsplash replaced CC0 with its own licence on
+  5 June 2017. Commons copied it on 20 August 2017 and still marks its licence review as pending.
