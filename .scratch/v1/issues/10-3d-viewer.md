@@ -5,7 +5,8 @@
 **Blocked by:** 03
 **Stacked on:** issue/09-units-and-display
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/8
 
 Spec: `.scratch/v1/spec.md`
 
@@ -29,3 +30,7 @@ Usage: Implementer 26 input, 14,688 output, 57,160 cache creation, 674,573 cache
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-10-2026-12-25T16-27-56-750Z.log`).
 
 Usage: Body writer 2 input, 1,171 output, 37,021 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/8
+
+Stacked on Base Issue 09: this Pull Request targets `issue/09-units-and-display`, the branch of https://github.com/layugjohann/builder_bro/pull/7. Merge that Pull Request first.
