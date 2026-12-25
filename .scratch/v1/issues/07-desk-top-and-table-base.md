@@ -5,7 +5,8 @@
 **Blocked by:** 05
 **Stacked on:** issue/06-bay-modes-warnings-errors
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/5
 
 Spec: `.scratch/v1/spec.md`
 
@@ -28,3 +29,7 @@ Usage: Implementer 28 input, 14,537 output, 67,239 cache creation, 787,617 cache
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-07-2026-12-25T11-10-02-739Z.log`).
 
 Usage: Body writer 2 input, 1,277 output, 30,160 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/5
+
+Stacked on Base Issue 06: this Pull Request targets `issue/06-bay-modes-warnings-errors`, the branch of https://github.com/layugjohann/builder_bro/pull/4. Merge that Pull Request first.
