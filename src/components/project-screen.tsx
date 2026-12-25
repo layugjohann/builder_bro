@@ -11,6 +11,7 @@ import {
   type Project,
 } from "@/project-store";
 import { BuildPlanView } from "./build-plan-view";
+import { ReferenceImageView } from "./reference-image";
 
 /** How long after the last edit a Project is autosaved. */
 const autosaveDelayMs = 400;
@@ -49,6 +50,9 @@ function SampleProjectScreen({ sample }: { sample: Project }) {
       <h1>{sample.name}</h1>
       <p>Sample Project. It&apos;s read-only: editing it makes your own copy in Your Projects.</p>
       {sample.note && <p>{sample.note}</p>}
+      {sample.referenceImage && (
+        <ReferenceImageView image={sample.referenceImage} alt={`Reference Image for the ${sample.name} Sample Project`} />
+      )}
       <button type="button" onClick={() => void editCopy()}>
         Make my own copy
       </button>
@@ -187,6 +191,9 @@ function ProjectEditor({ initialProject }: { initialProject: Project }) {
         Duplicate
       </button>
       {error && <p role="alert">{error}</p>}
+      {project.referenceImage && (
+        <ReferenceImageView image={project.referenceImage} alt={`Reference Image for ${project.name || "this Project"}`} />
+      )}
       <BuildPlanView
         design={project.design}
         targetDimensions={project.targetDimensions}

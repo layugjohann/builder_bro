@@ -8,6 +8,26 @@
 
 Spec: `.scratch/v1/spec.md`
 
-- [ ] Each Sample Project has a Reference Image, or a documented reason it has none
-- [ ] The source URL and licence for each image are recorded next to the image and in `## Comments`
-- [ ] Images are stored at a sensible web size
+- [x] Each Sample Project has a Reference Image, or a documented reason it has none
+- [x] The source URL and licence for each image are recorded next to the image and in `## Comments`
+- [x] Images are stored at a sensible web size
+
+## Comments
+
+**Implementer: Reference Image sources and licences**
+
+Both Sample Projects now have a Reference Image. Each one's source and licence are also recorded in `public/samples/SOURCES.md` (next to the image) and on its `referenceImage` in `src/project-store/samples.ts`.
+
+- **Bookcase:** `public/samples/bookcase.webp`
+  - Source: https://wordpress.org/photos/photo/583682723b/ (Nilo Velez, WordPress Photo Directory)
+  - Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- **Desk:** `public/samples/desk.webp`
+  - Source: https://commons.wikimedia.org/wiki/File:Furnitures_in_the_sunlight_(Unsplash).jpg (Harry Tang, originally https://unsplash.com/photos/G1ebTFoqLlM)
+  - Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). It was uploaded from Unsplash in 2017, when Unsplash photos were published under CC0.
+  - It is a wooden table with square legs, aprons and a plain top, which matches the Desk's Top on a Table Base.
+
+**Image size:** both images are 1200 px on the long edge, saved as WebP at quality 75. The Bookcase image is 15 KB and the Desk image is 64 KB.
+
+**UI:** the Sample Projects list shows a thumbnail of each image. The Sample Project screen and the Project editor (which copies inherit) show the image with a "Photo source" link and the licence.
+
+**Not checked visually:** browsers can't launch in the sandbox, so a human needs to check how the images look in the UI.

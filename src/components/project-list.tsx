@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TargetDimensions } from "@/engine";
 import { duplicateProject, getBrowserProjectStore, sampleProjects, type Project } from "@/project-store";
 import { formatLength } from "@/units/format";
+import { ReferenceImageThumbnail } from "./reference-image";
 import { useDisplayUnit } from "./units";
 
 function errorMessage(error: unknown): string {
@@ -122,7 +123,10 @@ export function ProjectList() {
       <ul>
         {sampleProjects.map((sample) => (
           <li key={sample.id}>
-            <Link href={`/p/${sample.id}`}>{sample.name}</Link> · <Size value={sample.targetDimensions} />
+            <Link href={`/p/${sample.id}`}>
+              <ReferenceImageThumbnail image={sample.referenceImage} />
+              {sample.name}
+            </Link> · <Size value={sample.targetDimensions} />
           </li>
         ))}
       </ul>
