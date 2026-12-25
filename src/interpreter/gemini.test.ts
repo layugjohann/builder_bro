@@ -102,6 +102,16 @@ describe("Gemini adapter", () => {
     expect(sent).toHaveLength(2);
   });
 
+  it("retries an empty answer, then returns Unsupported (couldn't interpret)", async () => {
+    const empty = { candidates: [{ content: { parts: [] }, finishReason: "MAX_TOKENS" }] };
+    const { interpreter, sent } = geminiInterpreter([empty]);
+
+    const result = await interpreter.interpret(photo, bookcaseSize);
+
+    expect(result).toEqual({ kind: "unsupported", reason: couldNotInterpretReason });
+    expect(sent).toHaveLength(2);
+  });
+
   it("fails with a clear message when Gemini blocks the photo", async () => {
     const { interpreter } = geminiInterpreter([{ promptFeedback: { blockReason: "SAFETY" } }]);
 

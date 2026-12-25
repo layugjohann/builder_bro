@@ -17,7 +17,7 @@ export type GeminiOptions = {
   fetchImpl?: typeof fetch;
 };
 
-/** Gemini answered, but with no usable answer text (blocked, cut off, or an API error). */
+/** Gemini gave no answer: it blocked the photo, couldn't be reached, or returned an API error. */
 export class GeminiError extends Error {
   override readonly name = "GeminiError";
 }
@@ -131,8 +131,8 @@ const geminiErrorSchema = z.object({
 /**
  * Reads the answer text out of a `generateContent` response body: the first
  * candidate's text parts, joined, without any thought parts. Throws a
- * GeminiError when there's no answer text (a blocked prompt, an empty or
- * cut-off candidate, or an error body).
+ * GeminiError when Gemini gave no answer at all (a blocked prompt, no
+ * candidate, or an error body).
  */
 export function parseGeminiResponse(body: unknown): string {
   const error = geminiErrorSchema.safeParse(body);
@@ -152,10 +152,8 @@ export function parseGeminiResponse(body: unknown): string {
     .filter((part) => !part.thought && typeof part.text === "string")
     .map((part) => part.text)
     .join("");
-  // A cut-off answer is returned anyway: `interpret` rejects invalid JSON and retries once.
-  if (text.trim() === "") {
-    throw new GeminiError(`Gemini returned an empty answer (${candidate.finishReason ?? "no finish reason"}).`);
-  }
+  // A cut-off or empty answer is still an answer, just an invalid one: it's returned as is, so
+  // `interpret` retries once and then says "couldn't interpret" instead of reporting a failure.
   return text;
 }
 
