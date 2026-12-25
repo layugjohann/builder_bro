@@ -5,7 +5,8 @@
 **Blocked by:** 06
 **Stacked on:** issue/07-desk-top-and-table-base
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/6
 
 Spec: `.scratch/v1/spec.md`
 
@@ -28,3 +29,7 @@ Usage: Implementer 34 input, 35,595 output, 92,697 cache creation, 1,259,497 cac
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-08-2026-12-25T11-18-00-989Z.log`).
 
 Usage: Body writer 2 input, 1,660 output, 41,273 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/6
+
+Stacked on Base Issue 07: this Pull Request targets `issue/07-desk-top-and-table-base`, the branch of https://github.com/layugjohann/builder_bro/pull/5. Merge that Pull Request first.
