@@ -6,8 +6,12 @@ export const defaultGeminiModel = "gemini-3.8-flash";
 
 const geminiApiBase = "https://generativelanguage.googleapis.com/v1beta";
 
-/** How long one Gemini call may take before it's abandoned. */
-const requestTimeoutMs = 60_000;
+/**
+ * How long one Gemini call may take before it's abandoned: well over a 30 s
+ * vision call, and under the AI proxy's 60 s `maxDuration` so the visitor gets
+ * "took too long" instead of the platform cutting the function off.
+ */
+export const geminiRequestTimeoutMs = 50_000;
 
 export type GeminiOptions = {
   apiKey: string;
@@ -185,7 +189,7 @@ export function createGeminiProvider(options: GeminiOptions): InterpreterProvide
           method: "POST",
           headers: { "content-type": "application/json", "x-goog-api-key": options.apiKey },
           body: JSON.stringify(geminiRequestBody(request)),
-          signal: AbortSignal.timeout(requestTimeoutMs),
+          signal: AbortSignal.timeout(geminiRequestTimeoutMs),
         });
       } catch (error) {
         const timedOut = error instanceof Error && error.name === "TimeoutError";
