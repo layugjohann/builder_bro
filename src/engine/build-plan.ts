@@ -2,6 +2,7 @@ import type { SizingContext } from "./assemblies/definition";
 import { findAssembly } from "./assemblies/registry";
 import { designSchema, type Design, type DesignNode } from "./design";
 import { box } from "./geometry";
+import { countStock, packParts } from "./packing";
 import type {
   BuildError,
   BuildPlanResult,
@@ -30,8 +31,6 @@ export function buildPlan(
   design: Design,
   targetDimensions: TargetDimensions,
   stockCatalog: StockCatalog,
-  // Kerf is used by Stock packing, which arrives with the Shopping List.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   settings: Settings,
 ): BuildPlanResult {
   const parsed = designSchema.safeParse(design);
@@ -110,7 +109,14 @@ export function buildPlan(
     throw e;
   }
 
-  return { ok: true, plan: { parts, joints, cutList: groupCutList(parts) } };
+  const cutList = groupCutList(parts);
+  // Every Part's Stock was found while sizing, so this lookup always succeeds.
+  const stockFor = (id: string) => stockCatalog.find((s) => s.id === id)!;
+  const stockLayouts = packParts(parts, stockFor, settings.kerf);
+  return {
+    ok: true,
+    plan: { parts, joints, cutList, shoppingList: { stock: countStock(stockLayouts) }, stockLayouts },
+  };
 }
 
 /** Groups identical Parts (same name, Stock and dimensions) with a quantity. */
