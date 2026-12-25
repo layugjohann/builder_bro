@@ -5,7 +5,8 @@
 **Blocked by:** 03
 **Stacked on:** issue/10-3d-viewer
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/9
 
 Spec: `.scratch/v1/spec.md`
 
@@ -30,3 +31,7 @@ Usage: Implementer 60 input, 34,840 output, 90,214 cache creation, 2,164,101 cac
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-11-2026-12-25T16-37-16-832Z.log`).
 
 Usage: Body writer 2 input, 1,438 output, 43,115 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/9
+
+Stacked on Base Issue 10: this Pull Request targets `issue/10-3d-viewer`, the branch of https://github.com/layugjohann/builder_bro/pull/8. Merge that Pull Request first.
