@@ -26,9 +26,9 @@ export interface ProjectStore {
   import(json: string): Promise<Project>;
   getSettings(): Promise<AppSettings>;
   saveSettings(settings: AppSettings): Promise<void>;
-  /** The Settings as the contents of a JSON file. The visitor API key is left out: it never leaves this browser. */
+  /** The Settings as the contents of a JSON file. The visitor API key and owner passcode are left out: they never leave this browser. */
   exportSettings(): Promise<string>;
-  /** Reads an exported Settings file, validates it and saves it, keeping this browser's visitor API key. */
+  /** Reads an exported Settings file, validates it and saves it, keeping this browser's visitor API key and owner passcode. */
   importSettings(json: string): Promise<AppSettings>;
 }
 
@@ -127,7 +127,8 @@ export function createProjectStore(adapter: ProjectStoreAdapter): ProjectStore {
 
     async importSettings(json) {
       const file = settingsFromFile(json);
-      const settings: AppSettings = { ...file, visitorApiKey: (await this.getSettings()).visitorApiKey };
+      const { visitorApiKey, ownerPasscode } = await this.getSettings();
+      const settings: AppSettings = { ...file, visitorApiKey, ownerPasscode: ownerPasscode ?? null };
       await this.saveSettings(settings);
       return settings;
     },
