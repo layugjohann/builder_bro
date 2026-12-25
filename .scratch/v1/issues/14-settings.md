@@ -5,7 +5,8 @@
 **Blocked by:** 05, 11
 **Stacked on:** issue/13-design-editor
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/12
 
 Spec: `.scratch/v1/spec.md`
 
@@ -28,3 +29,7 @@ Usage: Implementer 62 input, 28,973 output, 92,604 cache creation, 2,248,026 cac
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-14-2026-12-25T17-18-36-438Z.log`).
 
 Usage: Body writer 2 input, 1,475 output, 44,202 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/12
+
+Stacked on Base Issue 13: this Pull Request targets `issue/13-design-editor`, the branch of https://github.com/layugjohann/builder_bro/pull/11. Merge that Pull Request first.
