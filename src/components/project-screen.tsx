@@ -16,7 +16,7 @@ import {
   type Project,
 } from "@/project-store";
 import { AppHeader } from "./app-header";
-import { ProjectWorkspace, useBuildPlanner } from "./build-plan-view";
+import { ProjectWorkspace, useBuildPlanner, type ProjectSide } from "./build-plan-view";
 import { useSettings } from "./settings";
 
 /** How long after the last edit a Project is autosaved. */
@@ -26,10 +26,19 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** A Project: a read-only Sample Project, or one of the user's Projects, autosaved as it's edited. */
-export function ProjectScreen({ id }: { id: string }) {
+/** The URL of a Project, opening on `side` when given (otherwise on Plan if it has a Build Plan). */
+function projectUrl(id: string, side?: ProjectSide) {
+  return side ? `/p/${id}?side=${side}` : `/p/${id}`;
+}
+
+/**
+ * A Project: a read-only Sample Project, or one of the user's Projects,
+ * autosaved as it's edited. `side` picks the side it opens on, e.g. Edit for a
+ * copy made by an edit, so the user stays in the editor.
+ */
+export function ProjectScreen({ id, side }: { id: string; side?: ProjectSide }) {
   const sample = getSampleProject(id);
-  return sample ? <SampleProjectScreen sample={sample} /> : <SavedProjectScreen key={id} id={id} />;
+  return sample ? <SampleProjectScreen sample={sample} /> : <SavedProjectScreen key={id} id={id} side={side} />;
 }
 
 /** A Sample Project is read-only: any edit first makes the user's own copy, then applies the edit to it. */
@@ -38,13 +47,13 @@ function SampleProjectScreen({ sample }: { sample: Project }) {
   const [error, setError] = useState<string | null>(null);
   const copying = useRef(false);
 
-  const editCopy = async (changes: Partial<Project> = {}) => {
+  const editCopy = async (changes: Partial<Project> = {}, side?: ProjectSide) => {
     if (copying.current) return;
     copying.current = true;
     try {
       const copy = { ...copySampleProject(sample), ...changes };
       await getBrowserProjectStore().save(copy);
-      router.push(`/p/${copy.id}`);
+      router.push(projectUrl(copy.id, side));
     } catch (e) {
       copying.current = false;
       setError(`Couldn't make your copy: ${errorMessage(e)}`);
@@ -74,15 +83,15 @@ function SampleProjectScreen({ sample }: { sample: Project }) {
       referenceImageAlt={`Reference Image for the ${sample.name} Sample Project`}
       design={sample.design}
         targetDimensions={sample.targetDimensions}
-        onTargetDimensionsChange={(targetDimensions) => void editCopy({ targetDimensions })}
-      onDesignChange={(design) => void editCopy({ design })}
+        onTargetDimensionsChange={(targetDimensions) => void editCopy({ targetDimensions }, "edit")}
+      onDesignChange={(design) => void editCopy({ design }, "edit")}
     />
   );
 }
 
 type LoadState = { status: "loading" } | { status: "missing" } | { status: "error"; message: string } | { status: "ready"; project: Project };
 
-function SavedProjectScreen({ id }: { id: string }) {
+function SavedProjectScreen({ id, side }: { id: string; side?: ProjectSide }) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   useEffect(() => {
@@ -114,7 +123,7 @@ function SavedProjectScreen({ id }: { id: string }) {
         </ProjectMessage>
       );
     case "ready":
-      return <ProjectEditor initialProject={state.project} />;
+      return <ProjectEditor initialProject={state.project} side={side} />;
   }
 }
 
@@ -200,7 +209,7 @@ function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-function ProjectEditor({ initialProject }: { initialProject: Project }) {
+function ProjectEditor({ initialProject, side }: { initialProject: Project; side?: ProjectSide }) {
   const router = useRouter();
   const { project, update, saveStatus, saveError } = useAutosavedProject(initialProject);
   const [error, setError] = useState<string | null>(null);
@@ -258,10 +267,10 @@ function ProjectEditor({ initialProject }: { initialProject: Project }) {
     setPendingEdit(null);
   };
 
-  const saveCopy = async (copy: Project, failure: string) => {
+  const saveCopy = async (copy: Project, failure: string, side?: ProjectSide) => {
     try {
       await getBrowserProjectStore().save(copy);
-      router.push(`/p/${copy.id}`);
+      router.push(projectUrl(copy.id, side));
     } catch (e) {
       setError(`${failure}: ${errorMessage(e)}`);
     }
@@ -274,7 +283,7 @@ function ProjectEditor({ initialProject }: { initialProject: Project }) {
     if (!pendingEdit) return;
     const copy = duplicateProject(project);
     setPendingEdit(null);
-    void saveCopy({ ...copy, ...applyTo(copy, pendingEdit.edit) }, "Couldn't duplicate this Project");
+    void saveCopy({ ...copy, ...applyTo(copy, pendingEdit.edit) }, "Couldn't duplicate this Project", "edit");
   };
 
   const ticksToClear = pendingEdit
@@ -328,6 +337,7 @@ function ProjectEditor({ initialProject }: { initialProject: Project }) {
             </p>
           )
         }
+        initialSide={side}
         referenceImage={project.referenceImage}
         referenceImageAlt={`Reference Image for ${project.name || "this Project"}`}
         design={project.design}

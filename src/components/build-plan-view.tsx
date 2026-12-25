@@ -30,7 +30,9 @@ export type BuildProgressControls = {
   onItemBoughtChange: (itemId: string, bought: boolean) => void;
 };
 
-type Mode = "edit" | "plan";
+/** The side of a Project's screen: the Design editor or the Build Plan. */
+export type ProjectSide = "edit" | "plan";
+type Mode = ProjectSide;
 
 function plural(count: number, word: string, many = `${word}s`) {
   return count === 1 ? word : many;
@@ -49,6 +51,7 @@ export function ProjectWorkspace({
   editTitle,
   actions,
   intro,
+  initialSide,
   referenceImage,
   referenceImageAlt,
   design,
@@ -65,6 +68,8 @@ export function ProjectWorkspace({
   actions?: ReactNode;
   /** Text shown under the title, e.g. the Sample Project note. */
   intro?: ReactNode;
+  /** The side to open on. Without it, Plan if the Project has a Build Plan, otherwise Edit. */
+  initialSide?: ProjectSide;
   referenceImage: ReferenceImage | null;
   referenceImageAlt: string;
   design: Design;
@@ -86,16 +91,21 @@ export function ProjectWorkspace({
 
   // A Project opens on Plan if it has a Build Plan, otherwise on Edit; decided once the Settings are known.
   const [chosenMode, setChosenMode] = useState<Mode | null>(null);
-  if (chosenMode === null && loaded) setChosenMode(plan ? "plan" : "edit");
+  if (chosenMode === null && loaded) setChosenMode(initialSide ?? (plan ? "plan" : "edit"));
   // Plan is unavailable while the Design has a Build Error (or is empty).
-  const mode: Mode = plan ? (chosenMode ?? "plan") : "edit";
+  const mode: Mode = plan ? (chosenMode ?? initialSide ?? "plan") : "edit";
 
   const entryOf = (partId: string | null) =>
     partId === null ? undefined : plan?.cutList.find((entry) => entry.partIds.includes(partId));
   const selectedPart = plan?.parts.find((p) => p.id === selectedPartId);
   // Selecting a Part highlights every identical Part: its whole Cut List group.
   const selectedEntry = entryOf(selectedPart?.id ?? null);
-  const hoveredEntry = entryOf(hoveredPartId);
+  // A hovered ticket only lights up its group while the Plan side, which holds the tickets, is shown.
+  const hoveredEntry = mode === "plan" ? entryOf(hoveredPartId) : undefined;
+  const switchMode = (next: Mode) => {
+    setHoveredPartId(null);
+    setChosenMode(next);
+  };
   const selectedLabel =
     selectedEntry &&
     `${selectedEntry.quantity > 1 ? `${selectedEntry.name} ×${selectedEntry.quantity}` : selectedPart!.name} · ` +
@@ -124,7 +134,7 @@ export function ProjectWorkspace({
       <AppHeader page={mode === "plan" ? "Plan" : "Edit"}>
         <span className="row" style={{ gap: 6 }}>
           <span role="group" aria-label="Edit or Plan" className="seg">
-            <button type="button" className="btn" aria-pressed={mode === "edit"} onClick={() => setChosenMode("edit")}>
+            <button type="button" className="btn" aria-pressed={mode === "edit"} onClick={() => switchMode("edit")}>
               Edit
             </button>
             <button
@@ -133,7 +143,7 @@ export function ProjectWorkspace({
               aria-pressed={mode === "plan"}
               aria-disabled={!plan}
               title={plan ? undefined : planUnavailable}
-              onClick={() => plan && setChosenMode("plan")}
+              onClick={() => plan && switchMode("plan")}
             >
               Plan
             </button>
@@ -312,7 +322,11 @@ function PlanPanel({
             className="tab"
             aria-selected={tab === t.id}
             aria-controls={`tabpanel-${t.id}`}
-            onClick={() => setTab(t.id)}
+            onClick={() => {
+              // The hovered ticket goes away with its tab, so it no longer lights up its group.
+              onHoverPart(null);
+              setTab(t.id);
+            }}
           >
             {t.label}
           </button>

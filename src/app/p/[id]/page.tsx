@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import { ProjectMessage, ProjectScreen } from "@/components/project-screen";
 
-export default function ProjectPage({ params }: PageProps<"/p/[id]">) {
+export default function ProjectPage({ params, searchParams }: PageProps<"/p/[id]">) {
   return (
     <main>
       <Suspense fallback={<ProjectMessage>Loading…</ProjectMessage>}>
-        {params.then(({ id }) => <ProjectScreen id={id} />)}
+        {Promise.all([params, searchParams]).then(([{ id }, { side }]) => (
+          <ProjectScreen id={id} side={side === "edit" || side === "plan" ? side : undefined} />
+        ))}
       </Suspense>
     </main>
   );
