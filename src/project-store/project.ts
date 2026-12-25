@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { designSchema, type Design, type TargetDimensions } from "@/engine";
+import { buildProgressSchema, emptyBuildProgress, type BuildProgress } from "./build-progress";
 
 /** The Project shape this app writes. A change to the stored shape bumps this and adds a migration step. */
-export const projectSchemaVersion = 1;
+export const projectSchemaVersion = 2;
 
 /** An optional Reference Image, with where it came from and its licence when known. */
 export type ReferenceImage = { src: string; sourceUrl?: string; licence?: string };
@@ -23,6 +24,8 @@ export type Project = {
   design: Design;
   /** A free-text note, e.g. about finishing. */
   note: string;
+  /** Which Parts are cut and which Shopping List items are bought. Sample Projects have none ticked. */
+  buildProgress: BuildProgress;
 };
 
 const positiveLength = z.number().positive();
@@ -41,6 +44,7 @@ export const projectSchema = z
     targetDimensions: z.object({ width: positiveLength, height: positiveLength, depth: positiveLength }).strict(),
     design: designSchema,
     note: z.string(),
+    buildProgress: buildProgressSchema,
   })
   .strict() satisfies z.ZodType<Project>;
 
@@ -55,7 +59,10 @@ type StoredRecord = Record<string, unknown>;
  * Upgrades a stored Project from schema version `n` to `n + 1`, keyed by `n`.
  * Every change to the stored shape adds one step here.
  */
-const migrations: Record<number, (project: StoredRecord) => StoredRecord> = {};
+const migrations: Record<number, (project: StoredRecord) => StoredRecord> = {
+  // v2 adds Build Progress: a Project saved before it has nothing ticked.
+  1: (project) => ({ ...project, buildProgress: emptyBuildProgress() }),
+};
 
 /**
  * Runs a stored or imported Project through the migration chain up to the
@@ -130,5 +137,6 @@ export function createProject(
     targetDimensions,
     design,
     note: "",
+    buildProgress: emptyBuildProgress(),
   };
 }

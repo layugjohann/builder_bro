@@ -1,4 +1,15 @@
 export {
+  buildPlanFingerprint,
+  buildProgressForPlan,
+  buildProgressSummary,
+  emptyBuildProgress,
+  hasTicks,
+  setPartCut,
+  setShoppingListItemBought,
+  shoppingListItemId,
+  type BuildProgress,
+} from "./build-progress";
+export {
   createProject,
   duplicateProject,
   projectSchemaVersion,
