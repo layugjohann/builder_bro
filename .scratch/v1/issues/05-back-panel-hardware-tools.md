@@ -5,7 +5,8 @@
 **Blocked by:** 04
 **Stacked on:** issue/04-packing-and-shopping-list
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/3
 
 Spec: `.scratch/v1/spec.md`
 
@@ -29,3 +30,7 @@ Usage: Implementer 32 input, 21,228 output, 69,922 cache creation, 970,137 cache
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-05-2026-12-25T10-52-27-255Z.log`).
 
 Usage: Body writer 2 input, 1,298 output, 38,680 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/3
+
+Stacked on Base Issue 04: this Pull Request targets `issue/04-packing-and-shopping-list`, the branch of https://github.com/layugjohann/builder_bro/pull/2. Merge that Pull Request first.
