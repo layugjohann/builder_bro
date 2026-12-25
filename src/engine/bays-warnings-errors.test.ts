@@ -131,6 +131,12 @@ describe("Build Warnings", () => {
     expect(plan.warnings.filter((w) => w.rule === "shelf-sag")).toEqual([]);
   });
 
+  it("measures shelf sag across the span between the sides, not along a deeper Shelf's length", () => {
+    // Inner width = 300 − 2·18 = 264 between the sides; the Shelves are 1000 − 5.5 = 994.5 deep.
+    const plan = planFor(exampleADesign, { width: 300, height: 900, depth: 1000 });
+    expect(plan.warnings.filter((w) => w.rule === "shelf-sag")).toEqual([]);
+  });
+
   it("warns of tip-over only when height ≥ 4 × depth and height > 1000", () => {
     const rules = (target: TargetDimensions) => planFor(exampleADesign, target).warnings.map((w) => w.rule);
     expect(rules({ width: 900, height: 1800, depth: 451 })).not.toContain("tip-over"); // 1800 < 1804
