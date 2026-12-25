@@ -36,9 +36,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const latest = useRef(settings);
-  const changedBeforeLoad = useRef(false);
+  // Changes made before the stored Settings have loaded (e.g. a click on the units switch). They are applied on
+  // top of the stored Settings once those arrive, so an early click never overwrites the saved Stock Catalog.
+  const pending = useRef<Partial<AppSettings> | null>(null);
+  const hasLoaded = useRef(false);
   // Saves run one after another, so the last change is the one that ends up stored.
   const saving = useRef<Promise<void>>(Promise.resolve());
+
+  const save = useCallback((next: AppSettings) => {
+    saving.current = saving.current
+      .then(() => getBrowserProjectStore().saveSettings(next))
+      .catch((e) => setSaveError(`Couldn't save your Settings: ${errorMessage(e)}`));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,15 +56,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       .then(
         (stored) => {
           if (cancelled) return;
-          // A change made while loading (e.g. the units switch) wins over what was stored.
-          if (!changedBeforeLoad.current) {
-            latest.current = stored;
-            setSettings(stored);
-          }
+          hasLoaded.current = true;
+          const early = pending.current;
+          pending.current = null;
+          const next = early ? { ...stored, ...early } : stored;
+          latest.current = next;
+          setSettings(next);
           setLoaded(true);
+          if (early) save(next);
         },
         (e) => {
           if (cancelled) return;
+          hasLoaded.current = true;
           setSaveError(`Couldn't load your Settings: ${errorMessage(e)}`);
           setLoaded(true);
         },
@@ -63,21 +75,24 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [save]);
 
-  const replaceSettings = useCallback((next: AppSettings) => {
-    changedBeforeLoad.current = true;
-    latest.current = next;
-    setSettings(next);
-    setSaveError(null);
-    saving.current = saving.current
-      .then(() => getBrowserProjectStore().saveSettings(next))
-      .catch((e) => setSaveError(`Couldn't save your Settings: ${errorMessage(e)}`));
-  }, []);
+  const apply = useCallback(
+    (changes: Partial<AppSettings>, next: AppSettings) => {
+      latest.current = next;
+      setSettings(next);
+      setSaveError(null);
+      if (hasLoaded.current) save(next);
+      else pending.current = { ...pending.current, ...changes };
+    },
+    [save],
+  );
+
+  const replaceSettings = useCallback((next: AppSettings) => apply(next, next), [apply]);
 
   const updateSettings = useCallback(
-    (changes: Partial<AppSettings>) => replaceSettings({ ...latest.current, ...changes }),
-    [replaceSettings],
+    (changes: Partial<AppSettings>) => apply(changes, { ...latest.current, ...changes }),
+    [apply],
   );
 
   const value = useMemo(

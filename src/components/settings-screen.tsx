@@ -237,7 +237,9 @@ function BoardLengths({ stock, onChange }: { stock: Stock; onChange: (changes: P
     if (parts.length === 0) return setError("Enter at least one length, e.g. 8 ft, 10 ft, 12 ft.");
     const lengths: number[] = [];
     for (const part of parts) {
-      const result = parseLength(part, unit);
+      // A length left as shown keeps its exact stored value: "8 ft" is 2438.4 mm, but the catalog's 8 ft is 2438.
+      const unchanged = stock.lengths.find((length) => format(length) === part);
+      const result = unchanged === undefined ? parseLength(part, unit) : { ok: true as const, mm: unchanged };
       if (!result.ok) return setError(result.message);
       if (!lengths.includes(result.mm)) lengths.push(result.mm);
     }
