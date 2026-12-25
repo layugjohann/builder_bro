@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
 Spec: `.scratch/v1/spec.md`
 
@@ -16,3 +16,19 @@ Spec: `.scratch/v1/spec.md`
 - [ ] The default Stock Catalog matches the spec table
 - [ ] The lint rule fails if the Engine imports React, Next.js or a browser API
 - [ ] The unstyled page renders Example A's Cut List
+
+## Comments
+
+Usage: Implementer 38 input, 27,202 output, 55,095 cache creation, 959,167 cache read; Review Session 8 input, 4,089 output, 45,251 cache creation, 176,621 cache read.
+
+**Review Session: Non-critical Findings**
+
+- The golden test's 'Bay 427.5' check only asserts the hand-derived constant against itself. The Build Plan exposes no Bays, so the engine's Bay height is checked only indirectly, through the Shelf z placements (445.5 / 891 / 1336.5).
+- RegisteredAssembly in src/engine/assemblies/definition.ts repeats the shape of AssemblyDefinition with the params type erased. It could be derived from AssemblyDefinition<z.ZodType> instead of written out twice.
+- buildPlan's `settings` parameter is unused and silenced with an eslint-disable comment until packing arrives in ticket 04. SizingContext.stockCatalog is also passed in but no Assembly reads it.
+- buildPlan re-throws any error that isn't a BuildFailure. That is fine for programming errors, but the 'never throws for a bad Design' guarantee then rests on schema validation catching everything before sizing.
+- src/app/page.tsx uses each Build Error's message as its React key. Two identical messages would produce duplicate keys; using the index or code plus index would avoid it.
+
+**Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-03-2026-12-25T10-41-24-779Z.log`).
+
+Usage: Body writer 2 input, 1,575 output, 39,926 cache creation, 12,023 cache read.
