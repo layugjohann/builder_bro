@@ -5,7 +5,8 @@
 **Blocked by:** 03
 **Stacked on:** issue/03-tracer-bookcase-cut-list
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/2
 
 Spec: `.scratch/v1/spec.md`
 
@@ -30,3 +31,7 @@ Usage: Implementer 38 input, 15,540 output, 54,079 cache creation, 944,643 cache
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-04-2026-12-25T10-46-43-935Z.log`).
 
 Usage: Body writer 2 input, 1,300 output, 28,770 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/2
+
+Stacked on Base Issue 03: this Pull Request targets `issue/03-tracer-bookcase-cut-list`, the branch of https://github.com/layugjohann/builder_bro/pull/1. Merge that Pull Request first.
