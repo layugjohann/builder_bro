@@ -42,15 +42,28 @@ function loadProjects(onLoad: (projects: Project[]) => void, onError: (message: 
     .then(onLoad, (e) => onError(`Couldn't load your Projects: ${errorMessage(e)}`));
 }
 
-/** The saved Project an import file would replace, if any. The import itself reports a bad file. */
-async function existingProjectFor(json: string): Promise<Project | undefined> {
+/**
+ * What an import file would replace: a saved Project, an unreadable saved record
+ * with the same id (which `list` hides, so it must not be overwritten silently),
+ * or nothing. The import itself reports a bad file.
+ */
+async function existingProjectFor(json: string): Promise<Project | "unreadable" | undefined> {
   let id: unknown;
   try {
     id = (JSON.parse(json) as { id?: unknown } | null)?.id;
   } catch {
     return undefined;
   }
-  return typeof id === "string" ? getBrowserProjectStore().get(id).catch(() => undefined) : undefined;
+  if (typeof id !== "string") return undefined;
+  return getBrowserProjectStore()
+    .get(id)
+    .catch((): "unreadable" => "unreadable");
+}
+
+function replaceMessage(existing: Project | "unreadable"): string {
+  return existing === "unreadable"
+    ? "You already have a saved Project with this id that this version of the app can't open. Replace it with the imported one?"
+    : `Replace your Project "${existing.name}" with the imported one?`;
 }
 
 /** Your Projects (open, rename, duplicate, export, delete, import) and the Sample Projects. */
@@ -95,7 +108,7 @@ export function ProjectList() {
     const json = await file.text();
     await act(async () => {
       const existing = await existingProjectFor(json);
-      if (existing && !window.confirm(`Replace your Project "${existing.name}" with the imported one?`)) return;
+      if (existing && !window.confirm(replaceMessage(existing))) return;
       await store().import(json);
     });
   };
