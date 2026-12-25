@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** awaiting-merge
+**Status:** done
 **Pull Request:** https://github.com/layugjohann/builder_bro/pull/4
 
 Spec: `.scratch/v1/spec.md`

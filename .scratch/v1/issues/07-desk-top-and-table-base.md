@@ -5,7 +5,7 @@
 **Blocked by:** 05
 **Stacked on:** issue/06-bay-modes-warnings-errors
 
-**Status:** awaiting-merge
+**Status:** done
 **Pull Request:** https://github.com/layugjohann/builder_bro/pull/5
 
 Spec: `.scratch/v1/spec.md`

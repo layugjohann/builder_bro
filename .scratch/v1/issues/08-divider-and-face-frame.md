@@ -5,7 +5,7 @@
 **Blocked by:** 06
 **Stacked on:** issue/07-desk-top-and-table-base
 
-**Status:** awaiting-merge
+**Status:** done
 **Pull Request:** https://github.com/layugjohann/builder_bro/pull/6
 
 Spec: `.scratch/v1/spec.md`
