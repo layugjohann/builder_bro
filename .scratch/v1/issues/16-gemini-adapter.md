@@ -3,8 +3,10 @@
 **What to build:** The real AI works. Connect the Gemini adapter (model id and environment variable names from ticket 02) using JSON-schema output, then record a small set of real responses for representative photos (a bookcase, a desk, one unsupported chair, one with doors) and replay them in tests through the adapter's parsing.
 
 **Blocked by:** 02, 15
+**Stacked on:** issue/15-photo-to-design-fake
 
-**Status:** ready-for-agent
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/14
 
 Spec: `.scratch/v1/spec.md`
 
@@ -13,3 +15,32 @@ Spec: `.scratch/v1/spec.md`
 - [ ] Recordings contain no API keys
 - [ ] No tests call the live API
 - [ ] A manual run against the live API from a local dev server produces a Design that opens in the editor
+
+## Comments
+
+**2026-12-26: Implementer, what's left for a human.** The Gemini adapter, configuration switch, recorder and replay tests are in. The agent's sandbox has no Gemini key (`.env.local` can't be read from the worktree), so it **could not record real responses or do the live manual run**. No recordings were made up to stand in for real ones. To finish:
+
+1. Record: `npm run record:gemini` reads `GEMINI_API_KEY` / `GEMINI_MODEL` from `.env.local` and records the two Sample Project photos (bookcase, desk). Add a chair and a cabinet with doors (each ≤1568 px on the long edge):
+   `RECORD_PHOTOS="chair=/path/chair.jpg=unsupported,cabinet=/path/cabinet.jpg=design+doors" npm run record:gemini`
+   This uses 4 of the 20 free requests a day. It writes `src/interpreter/gemini-recordings/<name>.json` and won't write a file that contains a key. Then run `npm run test`. Each recording is replayed through the Gemini adapter and checked against its `expect`. If a real answer doesn't match the schema, add `"knownFailure": "<why>"` to that recording. The test then checks that the failure is handled (retried once, then "couldn't interpret"). Until 4 recordings exist, the test suite shows a `todo`.
+2. Manual run: set `INTERPRETER_ADAPTER=gemini` (now the default when unset), then `npm run dev`. Enter the owner passcode in Settings, create a New Project from a photo, and check that the Design opens in the editor.
+
+Not verified live: the JSON Schema sent as `responseJsonSchema` is reduced to a conservative subset. `oneOf` becomes `anyOf`, `const` becomes `enum`, and `$schema`, `default` and `not` are dropped. Gemini's acceptance of it is checked only in tests. If the live call returns 400 for the schema, look at `toGeminiSchema` in `src/interpreter/gemini.ts` first.
+
+Usage: Implementer 66 input, 24,012 output, 77,513 cache creation, 1,923,827 cache read; Review Session 26 input, 6,872 output, 111,033 cache creation, 607,815 cache read.
+
+**Review Session: Non-critical Findings**
+
+- Acceptance items still open and needing a human: no real recordings are committed (only .gitkeep; the replay suite shows a todo), and the manual live run from a local dev server, including whether Gemini accepts toGeminiSchema's reduced schema, hasn't been done. The Implementer documented the steps in the Issue's Comments.
+- User-facing failure text stacks prefixes: the existing handler's describeError adds the error name, so the user sees e.g. 'Couldn't read your photo: The AI couldn't be reached: GeminiError: the free Gemini quota is used up for now.' The new GeminiError messages would read better without the 'GeminiError:' prefix and 'couldn't be reached' framing (e.g. for quota or a blocked photo).
+- describeHttpFailure says 'Check the Gemini key' for any 400, but a 400 is also what Gemini returns for a rejected responseJsonSchema, which the Issue's Comments name as the likely first live failure. The message includes Gemini's own detail, but the hint can mislead.
+- src/interpreter/index.ts re-exports createGeminiProvider/GeminiError from the barrel the browser UI imports, so the server-only adapter becomes part of the client module surface. No key leaks (the key is passed in only on the server), but the proxy imports it directly from ../gemini anyway, so the export isn't needed.
+- The recorder writes a recording even when Gemini returned an HTTP error body (e.g. a 400 or 429). Replaying such a body makes the adapter throw, so the replay test fails, and knownFailure can't express it (it expects retry then 'couldn't interpret'). The recorder could refuse to write non-2xx responses.
+
+**Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-16-2026-12-25T23-07-49-145Z.log`).
+
+Usage: Body writer 2 input, 1,286 output, 35,635 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/14
+
+Stacked on Base Issue 15: this Pull Request targets `issue/15-photo-to-design-fake`, the branch of https://github.com/layugjohann/builder_bro/pull/13. Merge that Pull Request first.
