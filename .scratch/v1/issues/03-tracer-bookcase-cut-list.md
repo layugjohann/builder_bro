@@ -1,6 +1,6 @@
 # 03: Tracer: bookcase Cut List
 
-**What to build:** The first complete path from a Design to a visible Cut List. Set up the TypeScript Next.js app (test runner, lint) with the Engine as its own module, and add a lint rule that forbids the Engine from importing React, Next.js or browser APIs (ADR-0004). Build `buildPlan(design, targetDimensions, stockCatalog, settings)` with the Assembly registry and the first two Assemblies, **Carcass** and **Shelf**: even Bays and pocket-hole Joints only. Add the default Philippine Stock Catalog from the spec. A plain, unstyled page loads Example A (without its Back Panel) and shows the Cut List in mm. See `.scratch/v1/spec.md`.
+**What to build:** The first complete path from a Design to a visible Cut List. The TypeScript Next.js app is already set up, with vitest and ESLint, and the Gate runs `npm run typecheck`, `npm run lint` and `npm run test`. Put the Engine in its own module, and add a lint rule that forbids the Engine from importing React, Next.js or browser APIs (ADR-0004). Build `buildPlan(design, targetDimensions, stockCatalog, settings)` with the Assembly registry and the first two Assemblies, **Carcass** and **Shelf**: even Bays and pocket-hole Joints only. Add the default Philippine Stock Catalog from the spec. A plain, unstyled page loads Example A (without its Back Panel) and shows the Cut List in mm. See `.scratch/v1/spec.md`.
 
 **Blocked by:** None (can start immediately)
 

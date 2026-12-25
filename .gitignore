@@ -13,3 +13,17 @@ coverage/
 
 # OS / editor
 .DS_Store
+
+# Next.js scaffold
+/.pnp
+.pnp.*
+/build
+*.pem
+npm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+
+# sandcastle-pro
+.sandcastle/.env
+.sandcastle/logs/
+.sandcastle/worktrees/
