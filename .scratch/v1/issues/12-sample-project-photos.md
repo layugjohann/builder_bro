@@ -4,7 +4,7 @@
 
 **Blocked by:** 11
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
 Spec: `.scratch/v1/spec.md`
 
@@ -39,3 +39,15 @@ The Implementer's note says the Desk photo "was uploaded from Unsplash in 2017, 
 Commons still lists the file under "Images from Unsplash (review needed)", so no reviewer has confirmed its licence yet. A human should accept that risk or swap in another photo.
 
 Nobody has checked the images visually in the UI yet; browsers can't launch in the sandbox.
+
+Usage: Implementer 94 input, 19,925 output, 104,523 cache creation, 3,736,309 cache read; Review Session 22 input, 4,365 output, 37,062 cache creation, 411,335 cache read.
+
+**Review Session: Non-critical Findings**
+
+- Wikimedia Commons lists the Desk photo under 'Images from Unsplash (review needed)', so no reviewer there has confirmed its CC0 licence yet. A human should accept this risk or choose another photo.
+- The Desk photo is an outdoor table with a slatted top, with chairs and a bench around it. It only loosely resembles Example B's desk with a plain plywood Top.
+- Nobody has checked the images visually in the UI (the list thumbnail and the Sample Project and editor views), because browsers can't launch in the sandbox. A human needs to check them.
+
+**Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-12-2026-12-25T17-01-04-615Z.log`).
+
+Usage: Body writer 2 input, 1,259 output, 26,484 cache creation, 12,023 cache read.
