@@ -1,0 +1,52 @@
+import { z } from "zod";
+import { panelPart } from "../geometry";
+import type { Joint } from "../types";
+import { defineAssembly } from "./definition";
+
+const paramsSchema = z.object({
+  /** Defaults to the parent Assembly's Stock. */
+  stockId: z.string().optional(),
+  joint: z.enum(["pocket-hole"]).default("pocket-hole"),
+});
+
+/** A horizontal panel spanning its parent's interior, joined to the parent's sides. */
+export const shelf = defineAssembly({
+  name: "shelf",
+  paramsSchema,
+  root: false,
+  childAssemblies: [],
+  splitter: {
+    axis: "z",
+    thickness: (params, lookup, inheritedStockId) =>
+      lookup.stock(params.stockId ?? inheritedStockId).thickness,
+  },
+  size(ctx) {
+    const { params, box, assemblyPath } = ctx;
+    const stock = ctx.stock(params.stockId ?? ctx.inheritedStockId);
+    const part = panelPart(
+      {
+        id: `${assemblyPath}/shelf`,
+        name: `Shelf ${ctx.ordinal}`,
+        cutListName: "Shelf",
+        assemblyPath,
+        stockId: stock.id,
+      },
+      box,
+      "z",
+    );
+    const joints = ctx.supports.map(
+      (supportId): Joint => ({ type: params.joint, partIds: [part.id, supportId], length: box.size.y }),
+    );
+    return { parts: [part], joints, childBoxes: [] };
+  },
+  editorHints: {
+    label: "Shelf",
+    params: {
+      stockId: { label: "Stock", control: "stock" },
+      joint: { label: "Joint", control: "select" },
+    },
+  },
+  interpreterDescription:
+    "A horizontal panel inside a Carcass. Each Shelf adds one Bay; count the visible shelves, " +
+    "not including the carcass top and bottom.",
+});
