@@ -37,7 +37,10 @@ export const shelf = defineAssembly({
     const joints = ctx.supports.map(
       (supportId): Joint => ({ type: params.joint, partIds: [part.id, supportId], length: box.size.y }),
     );
-    return { parts: [part], joints, childBoxes: [] };
+    // Supported at its left and right ends, a Shelf spans its width across the interior
+    // (not its Part length, which is its depth when the Shelf is deeper than it is wide).
+    const span = part.placement.size.x;
+    return { parts: [part], joints, childBoxes: [], spans: [{ partId: part.id, length: span }] };
   },
   editorHints: {
     label: "Shelf",

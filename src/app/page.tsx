@@ -1,15 +1,34 @@
-import { buildPlan, defaultSettings, defaultStockCatalog } from "@/engine";
+import { buildPlan, defaultSettings, defaultStockCatalog, type Design, type TargetDimensions } from "@/engine";
 import { exampleADesign, exampleATargetDimensions } from "@/samples/example-a";
+import { exampleCFixedBayDesign, exampleCTooTallTargetDimensions } from "@/samples/example-c";
 
 export default function Home() {
-  const { width, height, depth } = exampleATargetDimensions;
-  const result = buildPlan(exampleADesign, exampleATargetDimensions, defaultStockCatalog, defaultSettings);
+  return (
+    <main>
+      <Example title="Example A: bookcase" design={exampleADesign} targetDimensions={exampleATargetDimensions} />
+      <Example
+        title="Example C: bookcase 2600 mm tall"
+        design={exampleADesign}
+        targetDimensions={exampleCTooTallTargetDimensions}
+      />
+      <Example
+        title="Example C: bookcase with one Bay fixed at 1800 mm"
+        design={exampleCFixedBayDesign}
+        targetDimensions={exampleATargetDimensions}
+      />
+    </main>
+  );
+}
+
+function Example({ title, design, targetDimensions }: { title: string; design: Design; targetDimensions: TargetDimensions }) {
+  const { width, height, depth } = targetDimensions;
+  const result = buildPlan(design, targetDimensions, defaultStockCatalog, defaultSettings);
   const stockName = (id: string) => defaultStockCatalog.find((s) => s.id === id)?.name ?? id;
   const stockWidth = (id: string) => defaultStockCatalog.find((s) => s.id === id)?.width;
 
   return (
-    <main>
-      <h1>Example A: bookcase</h1>
+    <section>
+      <h1>{title}</h1>
       <p>
         Target Dimensions: {width} W × {height} H × {depth} D mm
       </p>
@@ -73,14 +92,28 @@ export default function Home() {
               <li key={tool.id}>{tool.name}</li>
             ))}
           </ul>
+          <h2>Build Warnings</h2>
+          {result.plan.warnings.length === 0 ? (
+            <p>None.</p>
+          ) : (
+            <ul>
+              {result.plan.warnings.map((warning) => (
+                <li key={warning.message}>{warning.message}</li>
+              ))}
+            </ul>
+          )}
         </>
       ) : (
-        <ul>
-          {result.errors.map((error) => (
-            <li key={error.message}>{error.message}</li>
-          ))}
-        </ul>
+        <>
+          <h2>Build Errors</h2>
+          <p>This Design can&apos;t be built as specified, so there is no Build Plan.</p>
+          <ul>
+            {result.errors.map((error) => (
+              <li key={error.message}>{error.message}</li>
+            ))}
+          </ul>
+        </>
       )}
-    </main>
+    </section>
   );
 }
