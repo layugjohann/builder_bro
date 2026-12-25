@@ -5,7 +5,8 @@
 **Blocked by:** 06, 10, 11
 **Stacked on:** issue/12-sample-project-photos
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/11
 
 Spec: `.scratch/v1/spec.md`
 
@@ -31,3 +32,7 @@ Usage: Implementer 44 input, 34,313 output, 103,402 cache creation, 1,774,816 ca
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-13-2026-12-25T17-10-11-218Z.log`).
 
 Usage: Body writer 2 input, 1,625 output, 45,840 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/11
+
+Stacked on Base Issue 12: this Pull Request targets `issue/12-sample-project-photos`, the branch of https://github.com/layugjohann/builder_bro/pull/10. Merge that Pull Request first.
