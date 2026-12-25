@@ -4,7 +4,7 @@
 
 **Blocked by:** 11, 13
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
 Spec: `.scratch/v1/spec.md` (stories 57–60, Project Store). Design: `.scratch/v1/ui-design-brief.md` (Project · Plan, Project · Edit).
 
@@ -13,3 +13,18 @@ Spec: `.scratch/v1/spec.md` (stories 57–60, Project Store). Design: `.scratch/
 - [ ] The first edit to a Project with ticks shows the confirm; "Duplicate first" applies the edit to a copy and leaves the original's ticks untouched
 - [ ] A Project saved before this ticket loads through the migration with empty Build Progress
 - [ ] Sample Projects show no tick controls
+
+## Comments
+
+Usage: Implementer 40 input, 23,368 output, 78,650 cache creation, 1,310,638 cache read; Review Session 18 input, 5,765 output, 53,266 cache creation, 493,013 cache read.
+
+**Review Session: Non-critical Findings**
+
+- buildProgressSummary is used only by tests; BuildPlanView duplicates the 'Cut N of M' counting logic instead of reusing it.
+- saveCopy's `failure` parameter is always passed the same string.
+- Settings changes (Stock Catalog/Kerf) clear a Project's ticks on next open without a confirm. This fits the brief, which scopes the confirm to Project edits, but the human may want a warning.
+- The plain 'Duplicate' button carries the ticks into the copy; neither the Spec nor the brief says what it should do.
+
+**Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-19-2026-12-25T23-33-00-599Z.log`).
+
+Usage: Body writer 2 input, 1,527 output, 36,530 cache creation, 12,023 cache read.
