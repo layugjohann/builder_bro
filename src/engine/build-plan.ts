@@ -73,14 +73,13 @@ export function buildPlan(
     parentPath: string,
     boxFor: (index: number) => { box: Placement; inheritedStockId?: string; supports?: string[] },
   ) => {
-    const seen = new Map<string, number>();
+    const paths = assemblyPaths(nodes, parentPath);
     nodes.forEach((node, index) => {
       const def = findAssembly(node.assembly)!; // the Design schema only admits registered Assemblies
-      const ordinal = (seen.get(node.assembly) ?? 0) + 1;
-      seen.set(node.assembly, ordinal);
-      const assemblyPath = `${parentPath}${node.assembly}-${ordinal}`;
+      const { ordinal, assemblyPath } = paths[index];
       const allotted = boxFor(index);
       const children = node.children ?? [];
+      const childPaths = assemblyPaths(children, `${assemblyPath}/`);
       const stock = stockFor(labelOf(node));
       const ctx: SizingContext<unknown> = {
         params: node.params,
@@ -101,8 +100,19 @@ export function buildPlan(
             ? splitter.thickness(child.params, { stock: stockFor(labelOf(child)) }, inheritedStockId)
             : undefined;
         },
+        splitterBayModes: (child) => {
+          const splitter = findAssembly(child.assembly)?.splitter;
+          return splitter?.bayModes?.(child.params);
+        },
+        splitterPartId: (i) => findAssembly(children[i].assembly)!.splitter!.partId(childPaths[i].assemblyPath),
         appliedBackThickness: (child, inheritedStockId) =>
           findAssembly(child.assembly)?.appliedBack?.thickness(
+            child.params,
+            { stock: stockFor(labelOf(child)) },
+            inheritedStockId,
+          ),
+        appliedFrontThickness: (child, inheritedStockId) =>
+          findAssembly(child.assembly)?.appliedFront?.thickness(
             child.params,
             { stock: stockFor(labelOf(child)) },
             inheritedStockId,
@@ -160,6 +170,16 @@ export function buildPlan(
       warnings: listBuildWarnings(ruleContext),
     },
   };
+}
+
+/** Each node's Assembly path and its 1-based position among siblings of the same Assembly type. */
+function assemblyPaths(nodes: DesignNode[], parentPath: string): { ordinal: number; assemblyPath: string }[] {
+  const seen = new Map<string, number>();
+  return nodes.map((node) => {
+    const ordinal = (seen.get(node.assembly) ?? 0) + 1;
+    seen.set(node.assembly, ordinal);
+    return { ordinal, assemblyPath: `${parentPath}${node.assembly}-${ordinal}` };
+  });
 }
 
 /** Groups identical Parts (same name, Stock and dimensions) with a quantity. */
