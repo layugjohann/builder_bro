@@ -5,9 +5,14 @@ import { knownTools, type Stock, type StockCatalog, type StockKind } from "@/eng
 import { defaultAppSettings, getBrowserProjectStore } from "@/project-store";
 import { formatLumberLength } from "@/units/format";
 import { parseLength } from "@/units/parse";
+import packageJson from "../../package.json";
 import { useSettings } from "./settings";
 import { LengthField } from "./target-dimensions-input";
 import { UnitToggle, useDisplayUnit } from "./units";
+
+/** The app version, shown under About. */
+const appVersion = packageJson.version;
+const repositoryUrl = "https://github.com/layugjohann/builder_bro";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -34,41 +39,37 @@ function AiAccessSection() {
   const { settings, updateSettings } = useSettings();
   const optional = (value: string) => (value.trim() === "" ? null : value.trim());
   return (
-    <section aria-labelledby="ai-access-heading">
+    <section aria-labelledby="ai-access-heading" className="settings-section">
       <h2 id="ai-access-heading">AI access</h2>
-      <p>
-        <label>
-          Gemini API key{" "}
-          <input
+      <label className="field">
+        <span className="field-label">Gemini API key</span>
+        <input
             type="password"
             autoComplete="off"
             spellCheck={false}
             value={settings.visitorApiKey ?? ""}
             onChange={(e) => updateSettings({ visitorApiKey: optional(e.target.value) })}
           />
-        </label>
+      </label>
+      <p className="note">
+        Stored only in this browser. Each photo request sends it through the app&apos;s server to Google, which uses it
+        for that request only and never stores or logs it.{" "}
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
+          How to get a free key
+        </a>
       </p>
-      <p>
-        <small>
-          Stored only in this browser. Each photo request sends it through the app&apos;s server to Google, which uses
-          it for that request only and never stores or logs it.{" "}
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
-            How to get a free key
-          </a>
-        </small>
+      <label className="field">
+        <span className="field-label">Owner passcode</span>
+        <input
+          type="password"
+          autoComplete="off"
+          value={settings.ownerPasscode ?? ""}
+          onChange={(e) => updateSettings({ ownerPasscode: optional(e.target.value) })}
+        />
+      </label>
+      <p role="status" className="mono" style={{ fontWeight: 600 }}>
+        {aiAccessState(settings.visitorApiKey, settings.ownerPasscode)}
       </p>
-      <p>
-        <label>
-          Owner passcode{" "}
-          <input
-            type="password"
-            autoComplete="off"
-            value={settings.ownerPasscode ?? ""}
-            onChange={(e) => updateSettings({ ownerPasscode: optional(e.target.value) })}
-          />
-        </label>
-      </p>
-      <p role="status">{aiAccessState(settings.visitorApiKey, settings.ownerPasscode)}</p>
     </section>
   );
 }
@@ -104,46 +105,65 @@ export function SettingsScreen() {
     }
   };
 
-  if (!loaded) return <p>Loading your Settings…</p>;
+  if (!loaded)
+    return (
+      <div className="page page--narrow">
+        <p className="dim">Loading your Settings…</p>
+      </div>
+    );
 
   return (
-    <div style={{ maxWidth: 760, margin: "0 auto" }}>
+    <div className="page page--narrow">
       <h1>Settings</h1>
-      <p>Set these once: they apply to every Project and are saved in this browser.</p>
-      {saveError && <p role="alert">{saveError}</p>}
+      <p className="hint">Set these once: they apply to every Project and are saved in this browser.</p>
+      {saveError && (
+        <p role="alert" className="alert">
+          {saveError}
+        </p>
+      )}
 
-      <section aria-labelledby="units-heading">
+      <section aria-labelledby="units-heading" className="settings-section">
         <h2 id="units-heading">Units</h2>
         <UnitToggle />
       </section>
 
-      <section aria-labelledby="kerf-heading">
+      <section aria-labelledby="kerf-heading" className="settings-section">
         <h2 id="kerf-heading">Kerf</h2>
-        <p>How much material your saw blade removes with each cut. The Shopping List leaves this much between Parts.</p>
-        <LengthField label="Kerf" value={settings.kerf} allowZero onChange={(kerf) => updateSettings({ kerf })} />
+        <p className="hint">How much material your saw blade removes with each cut. The Shopping List leaves this much between Parts.</p>
+        <div style={{ maxWidth: 220 }}>
+          <LengthField label="Kerf" value={settings.kerf} allowZero large onChange={(kerf) => updateSettings({ kerf })} />
+        </div>
       </section>
 
-      <section aria-labelledby="tools-heading">
+      <section aria-labelledby="tools-heading" className="settings-section">
         <h2 id="tools-heading">Tools I own</h2>
-        <p>Tools you own are listed under &ldquo;Have&rdquo; in every Tool List; the rest are under &ldquo;Need&rdquo;.</p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <p className="hint">Tools you own are listed under &ldquo;Have&rdquo; in every Tool List; the rest are under &ldquo;Need&rdquo;.</p>
+        <div className="chips">
           {knownTools.map((tool) => (
-            <button key={tool.id} type="button" aria-pressed={owned.has(tool.id)} onClick={() => toggleTool(tool.id)}>
-              {owned.has(tool.id) ? "✓ Have" : "Need"} · {tool.name}
+            <button
+              key={tool.id}
+              type="button"
+              className="chip"
+              aria-pressed={owned.has(tool.id)}
+              onClick={() => toggleTool(tool.id)}
+            >
+              {owned.has(tool.id) ? `✓ ${tool.name}` : `Need · ${tool.name}`}
             </button>
           ))}
         </div>
       </section>
 
-      <section aria-labelledby="stock-catalog-heading">
+      <section aria-labelledby="stock-catalog-heading" className="settings-section">
         <h2 id="stock-catalog-heading">Stock Catalog</h2>
-        <p>
+        <p className="hint">
           The Stock you can buy, with its actual (measured) sizes. Build Plans only use Stock from here. Removing Stock a
           Project uses gives that Project a Build Error until you choose other Stock in its Design.
         </p>
         <StockCatalogEditor catalog={settings.stockCatalog} onChange={(stockCatalog) => updateSettings({ stockCatalog })} />
+        <div>
         <button
           type="button"
+          className="text-btn"
           onClick={() => {
             if (window.confirm("Replace your Stock Catalog with the Philippine defaults? Your changes to it will be lost.")) {
               updateSettings({ stockCatalog: structuredClone(defaultAppSettings.stockCatalog) });
@@ -152,22 +172,25 @@ export function SettingsScreen() {
         >
           Reset to Philippine defaults
         </button>
+        </div>
       </section>
 
       <AiAccessSection />
 
-      <section aria-labelledby="backup-heading">
+      <section aria-labelledby="backup-heading" className="settings-section">
         <h2 id="backup-heading">Export and import</h2>
-        <p>
+        <p className="hint">
           Save these Settings as a file to back them up or move them to another device. Your Gemini API key and owner
           passcode are never included.
         </p>
-        <button type="button" onClick={() => void exportSettings()}>
-          Export Settings
-        </button>{" "}
-        <button type="button" onClick={() => importInput.current?.click()}>
-          Import Settings
-        </button>
+        <div className="row">
+          <button type="button" className="btn" onClick={() => void exportSettings()}>
+            Export Settings
+          </button>
+          <button type="button" className="btn" onClick={() => importInput.current?.click()}>
+            Import Settings
+          </button>
+        </div>
         <input
           ref={importInput}
           type="file"
@@ -180,6 +203,18 @@ export function SettingsScreen() {
           }}
         />
         {message && <p role="status">{message}</p>}
+      </section>
+
+      <section aria-labelledby="about-heading" className="settings-section">
+        <h2 id="about-heading">About</h2>
+        <p>
+          Builder Bro <span className="mono">v{appVersion}</span>
+        </p>
+        <p>
+          <a href={repositoryUrl} target="_blank" rel="noreferrer">
+            Source code on GitHub
+          </a>
+        </p>
       </section>
     </div>
   );
@@ -204,7 +239,8 @@ function StockCatalogEditor({ catalog, onChange }: { catalog: StockCatalog; onCh
     onChange(catalog.map((s, i) => (i === index ? { ...s, ...changes } : s)));
 
   return (
-    <table>
+    <div className="table-scroll">
+    <table className="table">
       <thead>
         <tr>
           <th>Name</th>
@@ -219,15 +255,16 @@ function StockCatalogEditor({ catalog, onChange }: { catalog: StockCatalog; onCh
           <tr key={stock.id}>
             <td>
               <input
+                className="input"
                 aria-label={`Name of Stock ${stock.id}`}
                 value={stock.name}
                 onChange={(e) => update(index, { name: e.target.value })}
               />
-              <br />
-              <small>id: {stock.id}</small>
+              <small className="ticket__meta">id: {stock.id}</small>
             </td>
             <td>
               <select
+                className="select"
                 aria-label={`Kind of ${stock.name}`}
                 value={stock.kind}
                 onChange={(e) => {
@@ -263,6 +300,7 @@ function StockCatalogEditor({ catalog, onChange }: { catalog: StockCatalog; onCh
             <td>
               <button
                 type="button"
+                className="text-btn"
                 aria-label={`Remove ${stock.name}`}
                 onClick={() => onChange(catalog.filter((_, i) => i !== index))}
               >
@@ -274,6 +312,7 @@ function StockCatalogEditor({ catalog, onChange }: { catalog: StockCatalog; onCh
         <AddStockRow catalog={catalog} onAdd={(stock) => onChange([...catalog, stock])} />
       </tbody>
     </table>
+    </div>
   );
 }
 
@@ -305,8 +344,8 @@ function BoardLengths({ stock, onChange }: { stock: Stock; onChange: (changes: P
 
   return (
     <>
-      <label style={{ display: "block" }}>
-        Lengths{" "}
+      <label className="field field--mono">
+        <span className="field-label">Lengths</span>
         <input
           type="text"
           value={draft ?? stock.lengths.map(format).join(", ")}
@@ -321,10 +360,14 @@ function BoardLengths({ stock, onChange }: { stock: Stock; onChange: (changes: P
             }
           }}
         />
-        {error && <span role="alert"> {error}</span>}
+        {error && (
+          <span role="alert" className="field-error">
+            {error}
+          </span>
+        )}
       </label>
-      <label style={{ display: "block" }}>
-        Buy{" "}
+      <label className="field">
+        <span className="field-label">Buy boards of</span>
         <select
           value={stock.preferredLength}
           onChange={(e) => onChange({ preferredLength: Number(e.target.value) })}
@@ -334,8 +377,7 @@ function BoardLengths({ stock, onChange }: { stock: Stock; onChange: (changes: P
               {format(length)}
             </option>
           ))}
-        </select>{" "}
-        boards
+        </select>
       </label>
     </>
   );
@@ -355,6 +397,7 @@ function AddStockRow({ catalog, onAdd }: { catalog: StockCatalog; onAdd: (stock:
     <tr>
       <td>
         <input
+          className="input"
           aria-label="Name of the new Stock"
           placeholder='e.g. Marine plywood 3/4"'
           value={name}
@@ -363,16 +406,16 @@ function AddStockRow({ catalog, onAdd }: { catalog: StockCatalog; onAdd: (stock:
         />
       </td>
       <td>
-        <select aria-label="Kind of the new Stock" value={kind} onChange={(e) => setKind(e.target.value as StockKind)}>
+        <select className="select" aria-label="Kind of the new Stock" value={kind} onChange={(e) => setKind(e.target.value as StockKind)}>
           <option value="lumber">Board</option>
           <option value="sheet">Sheet</option>
         </select>
       </td>
       <td colSpan={2}>
-        <small>Starts at a typical size; correct it to what your store sells.</small>
+        <small className="hint">Starts at a typical size; correct it to what your store sells.</small>
       </td>
       <td>
-        <button type="button" onClick={add} disabled={!name.trim()}>
+        <button type="button" className="btn" onClick={add} disabled={!name.trim()}>
           + Add Stock
         </button>
       </td>

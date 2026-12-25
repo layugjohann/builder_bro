@@ -13,19 +13,19 @@ const options: { unit: DisplayUnit; label: string }[] = [
   { unit: "mm", label: "mm" },
 ];
 
-/** A segmented in/mm switch that changes every dimension on the page and is remembered. */
+/** A segmented in/mm switch that changes every dimension in the app and is remembered. */
 export function UnitToggle() {
   const { settings, updateSettings } = useSettings();
   const unit = settings.displayUnit;
   return (
-    <div role="group" aria-label="Units">
+    <div role="group" aria-label="Units" className="seg">
       {options.map((option) => (
         <button
           key={option.unit}
           type="button"
+          className="btn"
           aria-pressed={unit === option.unit}
           onClick={() => updateSettings({ displayUnit: option.unit })}
-          style={{ fontWeight: unit === option.unit ? "bold" : "normal" }}
         >
           {option.label}
         </button>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   buildProgressForPlan,
   copySampleProject,
@@ -15,9 +15,9 @@ import {
   type BuildProgress,
   type Project,
 } from "@/project-store";
-import { BuildPlanView, useBuildPlanner } from "./build-plan-view";
+import { AppHeader } from "./app-header";
+import { ProjectWorkspace, useBuildPlanner } from "./build-plan-view";
 import { useSettings } from "./settings";
-import { ReferenceImageView } from "./reference-image";
 
 /** How long after the last edit a Project is autosaved. */
 const autosaveDelayMs = 400;
@@ -52,24 +52,31 @@ function SampleProjectScreen({ sample }: { sample: Project }) {
   };
 
   return (
-    <>
-      <h1>{sample.name}</h1>
-      <p>Sample Project. It&apos;s read-only: editing it makes your own copy in Your Projects.</p>
-      {sample.note && <p>{sample.note}</p>}
-      {sample.referenceImage && (
-        <ReferenceImageView image={sample.referenceImage} alt={`Reference Image for the ${sample.name} Sample Project`} />
-      )}
-      <button type="button" onClick={() => void editCopy()}>
-        Make my own copy
-      </button>
-      {error && <p role="alert">{error}</p>}
-      <BuildPlanView
-        design={sample.design}
+    <ProjectWorkspace
+      title={<h1>{sample.name}</h1>}
+      actions={
+        <button type="button" className="btn btn--hot" onClick={() => void editCopy()}>
+          Make my own copy
+        </button>
+      }
+      intro={
+        <>
+          <p className="hint">Sample Project. It&apos;s read-only: editing it makes your own copy in Your Projects.</p>
+          {sample.note && <p className="hint">{sample.note}</p>}
+          {error && (
+            <p role="alert" className="alert">
+              {error}
+            </p>
+          )}
+        </>
+      }
+      referenceImage={sample.referenceImage}
+      referenceImageAlt={`Reference Image for the ${sample.name} Sample Project`}
+      design={sample.design}
         targetDimensions={sample.targetDimensions}
         onTargetDimensionsChange={(targetDimensions) => void editCopy({ targetDimensions })}
-        onDesignChange={(design) => void editCopy({ design })}
-      />
-    </>
+      onDesignChange={(design) => void editCopy({ design })}
+    />
   );
 }
 
@@ -93,22 +100,36 @@ function SavedProjectScreen({ id }: { id: string }) {
 
   switch (state.status) {
     case "loading":
-      return <p>Loading…</p>;
+      return <ProjectMessage>Loading…</ProjectMessage>;
     case "missing":
       return (
-        <p>
+        <ProjectMessage>
           There&apos;s no Project here. It may have been deleted. <Link href="/">Back to your Projects</Link>
-        </p>
+        </ProjectMessage>
       );
     case "error":
       return (
-        <p role="alert">
+        <ProjectMessage alert>
           Couldn&apos;t open this Project: {state.message} <Link href="/">Back to your Projects</Link>
-        </p>
+        </ProjectMessage>
       );
     case "ready":
       return <ProjectEditor initialProject={state.project} />;
   }
+}
+
+/** The header and one line of text, while a Project loads or when it can't be opened. */
+export function ProjectMessage({ children, alert = false }: { children: ReactNode; alert?: boolean }) {
+  return (
+    <>
+      <AppHeader />
+      <div className="page">
+        <p role={alert ? "alert" : undefined} className={alert ? "alert" : "dim"}>
+          {children}
+        </p>
+      </div>
+    </>
+  );
 }
 
 type SaveStatus = "saved" | "saving" | "error";
@@ -268,30 +289,47 @@ function ProjectEditor({ initialProject }: { initialProject: Project }) {
 
   return (
     <>
-      <label>
-        Project name{" "}
-        <input value={project.name} placeholder="Untitled" onChange={(e) => update({ name: e.target.value })} />
-      </label>{" "}
-      <span aria-live="polite">
-        {saveStatus === "saved" ? "Saved" : saveStatus === "saving" ? "Saving…" : `Not saved: ${saveError}`}
-      </span>{" "}
-      <button type="button" onClick={duplicate}>
-        Duplicate
-      </button>
-      {error && <p role="alert">{error}</p>}
-      <dialog ref={dialog} aria-labelledby="clear-build-progress" onCancel={() => setPendingEdit(null)}>
+      <dialog ref={dialog} className="dialog" aria-labelledby="clear-build-progress" onCancel={() => setPendingEdit(null)}>
         <p id="clear-build-progress">This changes your plan and clears {ticksToClear}.</p>
-        <button type="button" onClick={duplicateFirst}>
-          Duplicate first
-        </button>{" "}
-        <button type="button" onClick={continueEdit}>
-          Continue
-        </button>
+        <div className="row">
+          <button type="button" className="btn" onClick={duplicateFirst}>
+            Duplicate first
+          </button>
+          <button type="button" className="btn" onClick={continueEdit}>
+            Continue
+          </button>
+        </div>
       </dialog>
-      {project.referenceImage && (
-        <ReferenceImageView image={project.referenceImage} alt={`Reference Image for ${project.name || "this Project"}`} />
-      )}
-      <BuildPlanView
+      <ProjectWorkspace
+        title={<h1>{project.name || "Untitled"}</h1>}
+        editTitle={
+          <input
+            className="title-input"
+            aria-label="Project name"
+            value={project.name}
+            placeholder="Untitled"
+            onChange={(e) => update({ name: e.target.value })}
+          />
+        }
+        actions={
+          <>
+            <span aria-live="polite" className={saveStatus === "error" ? "alert" : "hint"}>
+              {saveStatus === "saved" ? "Saved" : saveStatus === "saving" ? "Saving…" : `Not saved: ${saveError}`}
+            </span>
+            <button type="button" className="text-btn" onClick={duplicate}>
+              Duplicate
+            </button>
+          </>
+        }
+        intro={
+          error && (
+            <p role="alert" className="alert">
+              {error}
+            </p>
+          )
+        }
+        referenceImage={project.referenceImage}
+        referenceImageAlt={`Reference Image for ${project.name || "this Project"}`}
         design={project.design}
         targetDimensions={project.targetDimensions}
         onTargetDimensionsChange={(targetDimensions) => edit({ targetDimensions })}
