@@ -194,8 +194,6 @@ function ProjectEditor({ initialProject }: { initialProject: Project }) {
   const progress = useMemo(() => buildProgressForPlan(project.buildProgress, plan), [project.buildProgress, plan]);
   // An edit that would clear the ticks, waiting for the user to confirm it.
   const [pendingEdit, setPendingEdit] = useState<{ edit: PlanEdit; progress: BuildProgress } | null>(null);
-  // After the first confirm, edits in this session go through without asking.
-  const [confirmedClearing, setConfirmedClearing] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
 
   // Stored ticks for a Build Plan that has since changed (through Settings) are cleared, once the Settings are known.
@@ -218,10 +216,15 @@ function ProjectEditor({ initialProject }: { initialProject: Project }) {
   };
 
   const edit = (changes: PlanEdit) => {
-    // Until the Settings are known the Build Plan can't be compared, so the ticks are left as they are.
-    if (!settingsLoaded) return update(changes);
+    if (!settingsLoaded) {
+      // Until the Settings are known the Build Plan can't be compared, so an edit to a Project with ticks asks first.
+      if (hasTicks(project.buildProgress)) setPendingEdit({ edit: changes, progress: project.buildProgress });
+      else update(changes);
+      return;
+    }
     const edited = applyTo(project, changes);
-    if (!confirmedClearing && hasTicks(progress) && !hasTicks(edited.buildProgress!)) {
+    // Every edit that would clear ticks asks first, so ticks made after a "Continue" are never lost silently.
+    if (hasTicks(progress) && !hasTicks(edited.buildProgress!)) {
       setPendingEdit({ edit: changes, progress });
       return;
     }
@@ -230,7 +233,6 @@ function ProjectEditor({ initialProject }: { initialProject: Project }) {
 
   const continueEdit = () => {
     if (!pendingEdit) return;
-    setConfirmedClearing(true);
     update(applyTo(project, pendingEdit.edit));
     setPendingEdit(null);
   };
