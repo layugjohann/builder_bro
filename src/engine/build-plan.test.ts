@@ -14,21 +14,21 @@ function part(plan: BuildPlan, name: string) {
   return found;
 }
 
-describe("Example A without the Back Panel (golden)", () => {
-  // Target Dimensions 900 W × 1800 H × 300 D, 3/4" plywood (18 mm).
+describe("Example A (golden)", () => {
+  // Target Dimensions 900 W × 1800 H × 300 D, 3/4" plywood (18 mm), 1/4" plywood Back Panel (5.5 mm).
   const W = 900;
   const H = 1800;
   const D = 300;
   const t = 18;
-  // No Back Panel, so the carcass uses the full depth.
-  const depth = D; // 300
+  const back = 5.5;
+  const depth = D - back; // 294.5: the Back Panel is applied over the full back
   const innerWidth = W - 2 * t; // 864
   const interiorHeight = H - 2 * t; // 1764
   const bay = (interiorHeight - 3 * t) / 4; // (1764 − 54) / 4 = 427.5
   const shelfZ = [1, 2, 3].map((n) => t + n * bay + (n - 1) * t); // 445.5, 891, 1336.5
 
   it("works out the hand-derived numbers", () => {
-    expect([depth, innerWidth, interiorHeight, bay]).toEqual([300, 864, 1764, 427.5]);
+    expect([depth, innerWidth, interiorHeight, bay]).toEqual([294.5, 864, 1764, 427.5]);
     expect(shelfZ).toEqual([445.5, 891, 1336.5]);
   });
 
@@ -45,6 +45,7 @@ describe("Example A without the Back Panel (golden)", () => {
       { name: "Side", stockId: "plywood-3/4", length: H, width: depth, thickness: t, quantity: 2 },
       { name: "Top / Bottom", stockId: "plywood-3/4", length: innerWidth, width: depth, thickness: t, quantity: 2 },
       { name: "Shelf", stockId: "plywood-3/4", length: innerWidth, width: depth, thickness: t, quantity: 3 },
+      { name: "Back Panel", stockId: "plywood-1/4", length: H, width: W, thickness: back, quantity: 1 },
     ]);
   });
 
@@ -58,30 +59,53 @@ describe("Example A without the Back Panel (golden)", () => {
     ["Shelf 1", "Shelf 2", "Shelf 3"].forEach((name, i) => {
       expect(placement(name)).toEqual({ min: { x: t, y: 0, z: shelfZ[i] }, size: { x: innerWidth, y: depth, z: t } });
     });
+    expect(placement("Back Panel")).toEqual({ min: { x: 0, y: depth, z: 0 }, size: { x: W, y: back, z: H } });
   });
 
   it("gives every Part a name, assemblyPath, stockId and placement, with unique ids", () => {
     const plan = planFor();
-    expect(plan.parts).toHaveLength(7);
+    expect(plan.parts).toHaveLength(8);
     for (const p of plan.parts) {
       expect(p.name).not.toBe("");
       expect(p.assemblyPath).not.toBe("");
-      expect(p.stockId).toBe("plywood-3/4");
+      expect(p.stockId).toBe(p.name === "Back Panel" ? "plywood-1/4" : "plywood-3/4");
       expect(p.placement.min).toBeDefined();
       expect(p.placement.size).toBeDefined();
     }
-    expect(new Set(plan.parts.map((p) => p.id)).size).toBe(7);
+    expect(new Set(plan.parts.map((p) => p.id)).size).toBe(8);
     expect(part(plan, "Shelf 2").assemblyPath).not.toBe(part(plan, "Left Side").assemblyPath);
   });
 
   it("joins the top, bottom and each Shelf to both Sides with pocket-hole Joints", () => {
     const plan = planFor();
     // Top + Bottom + 3 Shelves, each to 2 Sides = 10 Joints, each as long as the depth.
-    expect(plan.joints).toHaveLength(10);
-    for (const j of plan.joints) {
-      expect(j.type).toBe("pocket-hole");
-      expect(j.length).toBe(depth);
-    }
+    const pocket = plan.joints.filter((j) => j.type === "pocket-hole");
+    expect(pocket).toHaveLength(10);
+    for (const j of pocket) expect(j.length).toBe(depth);
+  });
+
+  it("screws the Back Panel to the Sides, top, bottom and every Shelf with butt-screw Joints", () => {
+    const plan = planFor();
+    const backId = part(plan, "Back Panel").id;
+    const butt = plan.joints.filter((j) => j.type === "butt-screw");
+    const joinedTo = (name: string) => butt.find((j) => j.partIds.includes(part(plan, name).id));
+    expect(butt).toHaveLength(7);
+    for (const j of butt) expect(j.partIds).toContain(backId);
+    for (const name of ["Left Side", "Right Side"]) expect(joinedTo(name)?.length).toBe(H);
+    for (const name of ["Top", "Bottom", "Shelf 1", "Shelf 2", "Shelf 3"]) expect(joinedTo(name)?.length).toBe(innerWidth);
+  });
+
+  it("lists the tools the plan needs", () => {
+    expect(planFor().toolList.map((tool) => tool.name)).toEqual([
+      "Tape measure",
+      "Speed square",
+      "Clamps",
+      "Drill/driver",
+      "Pocket-hole jig",
+      "Countersink bit",
+      "Circular saw",
+      "Straightedge guide",
+    ]);
   });
 });
 

@@ -9,7 +9,7 @@ export default function Home() {
 
   return (
     <main>
-      <h1>Example A: bookcase (no Back Panel yet)</h1>
+      <h1>Example A: bookcase</h1>
       <p>
         Target Dimensions: {width} W × {height} H × {depth} D mm
       </p>
@@ -42,7 +42,7 @@ export default function Home() {
           <table>
             <thead>
               <tr>
-                <th>Stock</th>
+                <th>Item</th>
                 <th>Qty</th>
                 <th>Size (mm)</th>
               </tr>
@@ -58,8 +58,21 @@ export default function Home() {
                   <td>{item.kind === "sheet" ? `${item.length} × ${stockWidth(item.stockId)}` : item.length}</td>
                 </tr>
               ))}
+              {result.plan.shoppingList.hardware.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.name}</td>
+                  <td>{item.quantity}</td>
+                  <td></td>
+                </tr>
+              ))}
             </tbody>
           </table>
+          <h2>Tool List</h2>
+          <ul>
+            {result.plan.toolList.map((tool) => (
+              <li key={tool.id}>{tool.name}</li>
+            ))}
+          </ul>
         </>
       ) : (
         <ul>

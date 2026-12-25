@@ -1,0 +1,26 @@
+import type { HardwareItem, Tool } from "../types";
+import type { RuleContext } from "./context";
+import { hardwareRules } from "./hardware/registry";
+import { toolRules } from "./tools/registry";
+
+/** Runs every Hardware rule, summing items that share an id. */
+export function countHardware(ctx: RuleContext): HardwareItem[] {
+  const items = new Map<string, HardwareItem>();
+  for (const rule of hardwareRules) {
+    for (const item of rule.items(ctx)) {
+      const existing = items.get(item.id);
+      if (existing) existing.quantity += item.quantity;
+      else items.set(item.id, { ...item });
+    }
+  }
+  return [...items.values()];
+}
+
+/** Runs every Tool rule, de-duplicating by id in rule order. */
+export function listTools(ctx: RuleContext): Tool[] {
+  const tools = new Map<string, Tool>();
+  for (const rule of toolRules) {
+    for (const tool of rule.tools(ctx)) if (!tools.has(tool.id)) tools.set(tool.id, tool);
+  }
+  return [...tools.values()];
+}

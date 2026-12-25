@@ -28,7 +28,7 @@ export type Stock = {
 
 export type StockCatalog = Stock[];
 
-export type JointType = "pocket-hole";
+export type JointType = "pocket-hole" | "butt-screw";
 
 export type Joint = {
   type: JointType;
@@ -86,13 +86,20 @@ export type ShoppingListStockItem = {
   quantity: number;
 };
 
-export type ShoppingList = { stock: ShoppingListStockItem[] };
+/** Screws, pocket-hole screws or glue, counted from Joints by the Hardware rules. */
+export type HardwareItem = { id: string; name: string; quantity: number };
+
+export type ShoppingList = { stock: ShoppingListStockItem[]; hardware: HardwareItem[] };
+
+/** One entry in the Tool List. */
+export type Tool = { id: string; name: string };
 
 export type BuildPlan = {
   parts: Part[];
   joints: Joint[];
   cutList: CutListEntry[];
   shoppingList: ShoppingList;
+  toolList: Tool[];
   /** The packing result behind the Shopping List. */
   stockLayouts: StockLayout[];
 };

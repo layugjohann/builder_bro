@@ -3,6 +3,8 @@ import { findAssembly } from "./assemblies/registry";
 import { designSchema, type Design, type DesignNode } from "./design";
 import { box } from "./geometry";
 import { countStock, packParts } from "./packing";
+import { countHardware, listTools } from "./rules/apply";
+import type { RuleContext } from "./rules/context";
 import type {
   BuildError,
   BuildPlanResult,
@@ -59,6 +61,7 @@ export function buildPlan(
 
   const parts: Part[] = [];
   const joints: Joint[] = [];
+  const lateJoints: ((allParts: readonly Part[]) => Joint[])[] = [];
 
   const sizeNodes = (
     nodes: DesignNode[],
@@ -89,10 +92,13 @@ export function buildPlan(
             ? splitter.thickness(child.params, { stock }, inheritedStockId)
             : undefined;
         },
+        appliedBackThickness: (child, inheritedStockId) =>
+          findAssembly(child.assembly)?.appliedBack?.thickness(child.params, { stock }, inheritedStockId),
       };
       const result = def.size(ctx);
       parts.push(...result.parts);
       joints.push(...result.joints);
+      if (result.lateJoints) lateJoints.push(result.lateJoints);
       sizeNodes(children, `${assemblyPath}/`, (i) => result.childBoxes[i]);
     });
   };
@@ -108,14 +114,24 @@ export function buildPlan(
     if (e instanceof BuildFailure) return { ok: false, errors: [e.buildError] };
     throw e;
   }
+  for (const late of lateJoints) joints.push(...late(parts));
 
   const cutList = groupCutList(parts);
   // Every Part's Stock was found while sizing, so this lookup always succeeds.
   const stockFor = (id: string) => stockCatalog.find((s) => s.id === id)!;
   const stockLayouts = packParts(parts, stockFor, settings.kerf);
+  const partsById = new Map(parts.map((p) => [p.id, p]));
+  const ruleContext: RuleContext = { parts, joints, part: (id) => partsById.get(id)!, stock: stockFor };
   return {
     ok: true,
-    plan: { parts, joints, cutList, shoppingList: { stock: countStock(stockLayouts) }, stockLayouts },
+    plan: {
+      parts,
+      joints,
+      cutList,
+      shoppingList: { stock: countStock(stockLayouts), hardware: countHardware(ruleContext) },
+      toolList: listTools(ruleContext),
+      stockLayouts,
+    },
   };
 }
 

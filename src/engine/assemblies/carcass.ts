@@ -5,25 +5,29 @@ import { defineAssembly, type ChildBox } from "./definition";
 
 const paramsSchema = z.object({
   stockId: z.string(),
-  joint: z.enum(["pocket-hole"]).default("pocket-hole"),
+  joint: z.enum(["pocket-hole", "butt-screw"]).default("pocket-hole"),
 });
 
 /**
  * An open box: two sides running full height, with the top and bottom
  * fitted between them. Shelf children split the interior into even Bays,
- * stacked bottom to top.
+ * stacked bottom to top. A Back Panel child is applied over the full back,
+ * so the sides, top, bottom and Shelves are that much shallower.
  */
 export const carcass = defineAssembly({
   name: "carcass",
   paramsSchema,
   root: true,
-  childAssemblies: ["shelf"],
+  childAssemblies: ["shelf", "back-panel"],
   size(ctx) {
     const { params, box: space, assemblyPath } = ctx;
     const stock = ctx.stock(params.stockId);
     const t = stock.thickness;
     const { x: x0, y: y0, z: z0 } = space.min;
-    const { x: width, y: depth, z: height } = space.size;
+    const { x: width, z: height } = space.size;
+    // A Back Panel applied over the back shrinks the carcass depth by its thickness.
+    const backThicknesses = ctx.children.map((child) => ctx.appliedBackThickness(child, stock.id));
+    const depth = space.size.y - backThicknesses.reduce<number>((a, b) => a + (b ?? 0), 0);
     const innerWidth = width - 2 * t;
     const part = (slug: string, name: string, cutListName: string) => ({
       id: `${assemblyPath}/${slug}`,
@@ -62,14 +66,24 @@ export const carcass = defineAssembly({
     // Even Bays: the interior height less every Shelf, split equally.
     const interiorBottom = z0 + t;
     const interiorHeight = height - 2 * t;
-    const shelfThicknesses = ctx.children.map(
-      (child) => ctx.splitterThickness(child, "z", stock.id) ?? 0,
-    );
-    const totalShelf = shelfThicknesses.reduce((a, b) => a + b, 0);
-    const bayHeight = (interiorHeight - totalShelf) / (shelfThicknesses.length + 1);
+    const shelfThicknesses = ctx.children.map((child) => ctx.splitterThickness(child, "z", stock.id));
+    const splitters = shelfThicknesses.filter((v): v is number => v !== undefined);
+    const totalShelf = splitters.reduce((a, b) => a + b, 0);
+    const bayHeight = (interiorHeight - totalShelf) / (splitters.length + 1);
 
     let z = interiorBottom;
-    const childBoxes: ChildBox[] = shelfThicknesses.map((thickness) => {
+    let backY = y0 + depth;
+    const childBoxes: ChildBox[] = ctx.children.map((_, i) => {
+      const back = backThicknesses[i];
+      if (back !== undefined) {
+        const childBox: ChildBox = {
+          box: box({ x: x0, y: backY, z: z0 }, { x: width, y: back, z: height }),
+          inheritedStockId: stock.id,
+        };
+        backY += back;
+        return childBox;
+      }
+      const thickness = shelfThicknesses[i] ?? 0;
       z += bayHeight;
       const childBox: ChildBox = {
         box: box({ x: x0 + t, y: y0, z }, { x: innerWidth, y: depth, z: thickness }),
@@ -91,5 +105,6 @@ export const carcass = defineAssembly({
   },
   interpreterDescription:
     "An open box with two full-height sides and a top and bottom fitted between them. " +
-    "Its Shelf children split the interior into evenly spaced Bays from bottom to top.",
+    "Its Shelf children split the interior into evenly spaced Bays from bottom to top. " +
+    "A Back Panel child covers its whole back.",
 });
