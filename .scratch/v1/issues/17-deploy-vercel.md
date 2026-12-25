@@ -5,7 +5,8 @@
 **Blocked by:** 02, 03
 **Stacked on:** issue/16-gemini-adapter
 
-**Status:** in-progress
+**Status:** awaiting-merge
+**Pull Request:** https://github.com/layugjohann/builder_bro/pull/15
 
 Spec: `.scratch/v1/spec.md`
 
@@ -35,3 +36,7 @@ Usage: Implementer 30 input, 6,604 output, 37,653 cache creation, 592,640 cache 
 **Gate passed**: every command exited 0 (log: `.sandcastle/logs/gate-17-2026-12-25T23-12-16-473Z.log`).
 
 Usage: Body writer 2 input, 1,140 output, 24,491 cache creation, 12,023 cache read.
+
+**Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/15
+
+Stacked on Base Issue 16: this Pull Request targets `issue/16-gemini-adapter`, the branch of https://github.com/layugjohann/builder_bro/pull/14. Merge that Pull Request first.
