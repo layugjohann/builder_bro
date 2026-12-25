@@ -102,10 +102,41 @@ export type BuildPlan = {
   toolList: Tool[];
   /** The packing result behind the Shopping List. */
   stockLayouts: StockLayout[];
+  /** Cautions about a plan that may build badly. They never block a Build Plan. */
+  warnings: BuildWarning[];
 };
 
-export type BuildErrorCode = "invalid-design" | "unknown-stock";
+/** How a Bay is sized: `even` (weight 1), `ratio` (a weight) or `fixed` (mm). */
+export type BayMode = { mode: "even" } | { mode: "ratio"; weight: number } | { mode: "fixed"; size: number };
 
+/** The open space between two adjacent Shelves, Dividers or carcass sides. */
+export type Bay = {
+  /** A recognisable name, e.g. "Bay 2 of Carcass 1". */
+  name: string;
+  assemblyPath: string;
+  placement: Placement;
+};
+
+/** Which Build Warning rule raised a Build Warning. */
+export type BuildWarningRule = "shelf-sag" | "tip-over" | "bay-too-small";
+
+export type BuildWarning = {
+  rule: BuildWarningRule;
+  /** Plain language, naming the Part or Bay involved and how to fix it. */
+  message: string;
+  /** The Parts the Build Warning is about, if any. */
+  partIds: string[];
+};
+
+export type BuildErrorCode =
+  | "invalid-design"
+  | "unknown-stock"
+  | "bays-exceed-space"
+  | "fixed-bays-underfill"
+  | "part-exceeds-stock"
+  | "non-positive-dimension";
+
+/** A problem that makes a Design unbuildable as specified, in plain language. */
 export type BuildError = { code: BuildErrorCode; message: string };
 
 export type BuildPlanResult =

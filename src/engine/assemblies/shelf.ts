@@ -37,7 +37,8 @@ export const shelf = defineAssembly({
     const joints = ctx.supports.map(
       (supportId): Joint => ({ type: params.joint, partIds: [part.id, supportId], length: box.size.y }),
     );
-    return { parts: [part], joints, childBoxes: [] };
+    // Supported at both ends, a Shelf spans its whole length.
+    return { parts: [part], joints, childBoxes: [], spans: [{ partId: part.id, length: part.length }] };
   },
   editorHints: {
     label: "Shelf",

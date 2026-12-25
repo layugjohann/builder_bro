@@ -1,7 +1,8 @@
 import type { z } from "zod";
 import type { Axis } from "../geometry";
-import type { Joint, Part, Placement, Stock, StockCatalog } from "../types";
+import type { Bay, BuildError, Joint, Part, Placement, Stock, StockCatalog } from "../types";
 import type { DesignNode } from "../design";
+import type { Span } from "../rules/context";
 
 /** What an Assembly is given to size its own Parts. */
 export type SizingContext<P> = {
@@ -19,6 +20,8 @@ export type SizingContext<P> = {
   children: DesignNode[];
   /** Looks up Stock by id, or fails the Build Plan with an unknown-stock Build Error. */
   stock(id: string | undefined): Stock;
+  /** Stops the build: the Build Plan is not produced and `error` is reported. */
+  fail(error: BuildError): never;
   /** How thick a child that splits this Assembly's space is, along `axis`. */
   splitterThickness(child: DesignNode, axis: Axis, inheritedStockId?: string): number | undefined;
   /** How thick a child applied over this Assembly's back is, if it is one. */
@@ -42,11 +45,16 @@ export type SizingResult = {
    * once every Part has been placed.
    */
   lateJoints?: (allParts: readonly Part[]) => Joint[];
+  /** The Bays this Assembly's interior is split into. */
+  bays?: Bay[];
+  /** Load-bearing Parts and how far each spans between its supports. */
+  spans?: Span[];
 };
+
 
 export type ParamHint = {
   label: string;
-  control: "stock" | "select" | "number";
+  control: "stock" | "select" | "number" | "bays";
 };
 
 export type EditorHints = {

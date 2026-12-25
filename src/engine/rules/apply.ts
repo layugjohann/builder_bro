@@ -1,7 +1,8 @@
-import type { HardwareItem, Tool } from "../types";
+import type { BuildWarning, HardwareItem, Tool } from "../types";
 import type { RuleContext } from "./context";
 import { hardwareRules } from "./hardware/registry";
 import { toolRules } from "./tools/registry";
+import { buildWarningRules } from "./warnings/registry";
 
 /** Runs every Hardware rule, summing items that share an id. */
 export function countHardware(ctx: RuleContext): HardwareItem[] {
@@ -23,4 +24,9 @@ export function listTools(ctx: RuleContext): Tool[] {
     for (const tool of rule.tools(ctx)) if (!tools.has(tool.id)) tools.set(tool.id, tool);
   }
   return [...tools.values()];
+}
+
+/** Runs every Build Warning rule, in rule order. */
+export function listBuildWarnings(ctx: RuleContext): BuildWarning[] {
+  return buildWarningRules.flatMap((rule) => rule.warnings(ctx));
 }
