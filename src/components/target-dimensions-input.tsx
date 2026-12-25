@@ -58,7 +58,6 @@ function LengthField({ label, value, onChange }: { label: string; value: number;
       {label}{" "}
       <input
         type="text"
-        inputMode="decimal"
         value={draft ?? formatLength(value, unit)}
         aria-invalid={error !== null}
         onChange={(event) => setDraft(event.target.value)}
