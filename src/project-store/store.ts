@@ -1,6 +1,12 @@
 import { migrateProject, ProjectReadError, type Project } from "./project";
 import { isSampleProjectId } from "./samples";
-import { appSettingsSchema, defaultAppSettings, type AppSettings } from "./settings";
+import {
+  appSettingsSchema,
+  defaultAppSettings,
+  settingsFromFile,
+  settingsToFile,
+  type AppSettings,
+} from "./settings";
 
 /**
  * Where Projects and Settings live. The UI talks only to this interface, so
@@ -20,6 +26,10 @@ export interface ProjectStore {
   import(json: string): Promise<Project>;
   getSettings(): Promise<AppSettings>;
   saveSettings(settings: AppSettings): Promise<void>;
+  /** The Settings as the contents of a JSON file. The visitor API key is left out: it never leaves this browser. */
+  exportSettings(): Promise<string>;
+  /** Reads an exported Settings file, validates it and saves it, keeping this browser's visitor API key. */
+  importSettings(json: string): Promise<AppSettings>;
 }
 
 /** Raw storage behind a Project Store: records exactly as written, with no migration or validation. */
@@ -109,6 +119,17 @@ export function createProjectStore(adapter: ProjectStoreAdapter): ProjectStore {
         throw new ProjectStoreError(`These Settings are invalid at ${issue.path.join(".")}: ${issue.message}`);
       }
       await adapter.putSettingsRecord(structuredClone(settings));
+    },
+
+    async exportSettings() {
+      return settingsToFile(await this.getSettings());
+    },
+
+    async importSettings(json) {
+      const file = settingsFromFile(json);
+      const settings: AppSettings = { ...file, visitorApiKey: (await this.getSettings()).visitorApiKey };
+      await this.saveSettings(settings);
+      return settings;
     },
   };
 }

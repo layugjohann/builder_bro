@@ -1,0 +1,326 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { knownTools, type Stock, type StockCatalog, type StockKind } from "@/engine";
+import { defaultAppSettings, getBrowserProjectStore } from "@/project-store";
+import { formatLumberLength } from "@/units/format";
+import { parseLength } from "@/units/parse";
+import { useSettings } from "./settings";
+import { LengthField } from "./target-dimensions-input";
+import { UnitToggle, useDisplayUnit } from "./units";
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function download(fileName: string, contents: string) {
+  const url = URL.createObjectURL(new Blob([contents], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Units, Kerf, the tools the user owns and their Stock Catalog, each saved as soon as it changes. */
+export function SettingsScreen() {
+  const { settings, loaded, updateSettings, replaceSettings, saveError } = useSettings();
+  const [message, setMessage] = useState<string | null>(null);
+  const importInput = useRef<HTMLInputElement>(null);
+  const owned = new Set(settings.ownedToolIds);
+
+  const toggleTool = (id: string) =>
+    updateSettings({
+      ownedToolIds: owned.has(id) ? settings.ownedToolIds.filter((t) => t !== id) : [...settings.ownedToolIds, id],
+    });
+
+  const exportSettings = async () => {
+    try {
+      download("settings.builder-bro.json", await getBrowserProjectStore().exportSettings());
+      setMessage(null);
+    } catch (e) {
+      setMessage(`Couldn't export your Settings: ${errorMessage(e)}`);
+    }
+  };
+
+  const importSettings = async (file: File) => {
+    try {
+      const imported = await getBrowserProjectStore().importSettings(await file.text());
+      replaceSettings(imported);
+      setMessage(`Imported Settings from ${file.name}.`);
+    } catch (e) {
+      setMessage(`Couldn't import ${file.name}: ${errorMessage(e)}`);
+    }
+  };
+
+  if (!loaded) return <p>Loading your Settings…</p>;
+
+  return (
+    <div style={{ maxWidth: 760, margin: "0 auto" }}>
+      <h1>Settings</h1>
+      <p>Set these once: they apply to every Project and are saved in this browser.</p>
+      {saveError && <p role="alert">{saveError}</p>}
+
+      <section aria-labelledby="units-heading">
+        <h2 id="units-heading">Units</h2>
+        <UnitToggle />
+      </section>
+
+      <section aria-labelledby="kerf-heading">
+        <h2 id="kerf-heading">Kerf</h2>
+        <p>How much material your saw blade removes with each cut. The Shopping List leaves this much between Parts.</p>
+        <LengthField label="Kerf" value={settings.kerf} allowZero onChange={(kerf) => updateSettings({ kerf })} />
+      </section>
+
+      <section aria-labelledby="tools-heading">
+        <h2 id="tools-heading">Tools I own</h2>
+        <p>Tools you own are listed under &ldquo;Have&rdquo; in every Tool List; the rest are under &ldquo;Need&rdquo;.</p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {knownTools.map((tool) => (
+            <button key={tool.id} type="button" aria-pressed={owned.has(tool.id)} onClick={() => toggleTool(tool.id)}>
+              {owned.has(tool.id) ? "✓ Have" : "Need"} · {tool.name}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="stock-catalog-heading">
+        <h2 id="stock-catalog-heading">Stock Catalog</h2>
+        <p>
+          The Stock you can buy, with its actual (measured) sizes. Build Plans only use Stock from here. Removing Stock a
+          Project uses gives that Project a Build Error until you choose other Stock in its Design.
+        </p>
+        <StockCatalogEditor catalog={settings.stockCatalog} onChange={(stockCatalog) => updateSettings({ stockCatalog })} />
+        <button
+          type="button"
+          onClick={() => {
+            if (window.confirm("Replace your Stock Catalog with the Philippine defaults? Your changes to it will be lost.")) {
+              updateSettings({ stockCatalog: structuredClone(defaultAppSettings.stockCatalog) });
+            }
+          }}
+        >
+          Reset to Philippine defaults
+        </button>
+      </section>
+
+      <section aria-labelledby="backup-heading">
+        <h2 id="backup-heading">Export and import</h2>
+        <p>
+          Save these Settings as a file to back them up or move them to another device. Your Gemini API key is never
+          included.
+        </p>
+        <button type="button" onClick={() => void exportSettings()}>
+          Export Settings
+        </button>{" "}
+        <button type="button" onClick={() => importInput.current?.click()}>
+          Import Settings
+        </button>
+        <input
+          ref={importInput}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void importSettings(file);
+          }}
+        />
+        {message && <p role="status">{message}</p>}
+      </section>
+    </div>
+  );
+}
+
+const newStockDefaults: Record<StockKind, Omit<Stock, "id" | "name" | "kind">> = {
+  lumber: { thickness: 19, width: 89, lengths: [2438, 3048, 3658], preferredLength: 2438 },
+  sheet: { thickness: 18, width: 1220, lengths: [2440], preferredLength: 2440 },
+};
+
+/** A Stock id made from its name, unique in the catalog. Ids never change once made, because Designs refer to them. */
+function newStockId(name: string, catalog: StockCatalog): string {
+  const base = name.toLowerCase().replace(/[^a-z0-9/.]+/g, "-").replace(/^-|-$/g, "") || "stock";
+  let id = base;
+  for (let n = 2; catalog.some((s) => s.id === id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+/** The Stock Catalog as an editable table: name, kind, actual thickness × width and lengths, with add and remove. */
+function StockCatalogEditor({ catalog, onChange }: { catalog: StockCatalog; onChange: (catalog: StockCatalog) => void }) {
+  const update = (index: number, changes: Partial<Stock>) =>
+    onChange(catalog.map((s, i) => (i === index ? { ...s, ...changes } : s)));
+
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Kind</th>
+          <th>Thickness × Width</th>
+          <th>Lengths</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {catalog.map((stock, index) => (
+          <tr key={stock.id}>
+            <td>
+              <input
+                aria-label={`Name of Stock ${stock.id}`}
+                value={stock.name}
+                onChange={(e) => update(index, { name: e.target.value })}
+              />
+              <br />
+              <small>id: {stock.id}</small>
+            </td>
+            <td>
+              <select
+                aria-label={`Kind of ${stock.name}`}
+                value={stock.kind}
+                onChange={(e) => {
+                  const kind = e.target.value as StockKind;
+                  // A sheet has a single length: keep the one plans buy.
+                  const lengths = kind === "sheet" ? [stock.preferredLength] : stock.lengths;
+                  update(index, { kind, lengths });
+                }}
+              >
+                <option value="lumber">Board</option>
+                <option value="sheet">Sheet</option>
+              </select>
+            </td>
+            <td>
+              <LengthField label="Thickness" value={stock.thickness} onChange={(thickness) => update(index, { thickness })} />
+              <LengthField
+                label={stock.kind === "sheet" ? "Sheet width" : "Width"}
+                value={stock.width}
+                onChange={(width) => update(index, { width })}
+              />
+            </td>
+            <td>
+              {stock.kind === "sheet" ? (
+                <LengthField
+                  label="Sheet length"
+                  value={stock.preferredLength}
+                  onChange={(length) => update(index, { lengths: [length], preferredLength: length })}
+                />
+              ) : (
+                <BoardLengths stock={stock} onChange={(changes) => update(index, changes)} />
+              )}
+            </td>
+            <td>
+              <button
+                type="button"
+                aria-label={`Remove ${stock.name}`}
+                onClick={() => onChange(catalog.filter((_, i) => i !== index))}
+              >
+                Remove
+              </button>
+            </td>
+          </tr>
+        ))}
+        <AddStockRow catalog={catalog} onAdd={(stock) => onChange([...catalog, stock])} />
+      </tbody>
+    </table>
+  );
+}
+
+/** A board's purchasable lengths as a comma-separated list, and which one plans buy by default. */
+function BoardLengths({ stock, onChange }: { stock: Stock; onChange: (changes: Partial<Stock>) => void }) {
+  const unit = useDisplayUnit();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const format = (mm: number) => formatLumberLength(mm, unit);
+
+  const commit = () => {
+    if (draft === null) return;
+    const parts = draft.split(",").map((t) => t.trim()).filter((t) => t !== "");
+    if (parts.length === 0) return setError("Enter at least one length, e.g. 8 ft, 10 ft, 12 ft.");
+    const lengths: number[] = [];
+    for (const part of parts) {
+      const result = parseLength(part, unit);
+      if (!result.ok) return setError(result.message);
+      if (!lengths.includes(result.mm)) lengths.push(result.mm);
+    }
+    lengths.sort((a, b) => a - b);
+    const preferredLength = lengths.includes(stock.preferredLength) ? stock.preferredLength : lengths[0];
+    onChange({ lengths, preferredLength });
+    setDraft(null);
+    setError(null);
+  };
+
+  return (
+    <>
+      <label style={{ display: "block" }}>
+        Lengths{" "}
+        <input
+          type="text"
+          value={draft ?? stock.lengths.map(format).join(", ")}
+          aria-invalid={error !== null}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commit();
+            if (e.key === "Escape") {
+              setDraft(null);
+              setError(null);
+            }
+          }}
+        />
+        {error && <span role="alert"> {error}</span>}
+      </label>
+      <label style={{ display: "block" }}>
+        Buy{" "}
+        <select
+          value={stock.preferredLength}
+          onChange={(e) => onChange({ preferredLength: Number(e.target.value) })}
+        >
+          {stock.lengths.map((length) => (
+            <option key={length} value={length}>
+              {format(length)}
+            </option>
+          ))}
+        </select>{" "}
+        boards
+      </label>
+    </>
+  );
+}
+
+/** The "+ Add Stock" row: a name and a kind, starting from typical sizes the user then corrects. */
+function AddStockRow({ catalog, onAdd }: { catalog: StockCatalog; onAdd: (stock: Stock) => void }) {
+  const [name, setName] = useState("");
+  const [kind, setKind] = useState<StockKind>("lumber");
+  const add = () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    onAdd({ id: newStockId(trimmed, catalog), name: trimmed, kind, ...structuredClone(newStockDefaults[kind]) });
+    setName("");
+  };
+  return (
+    <tr>
+      <td>
+        <input
+          aria-label="Name of the new Stock"
+          placeholder='e.g. Marine plywood 3/4"'
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && add()}
+        />
+      </td>
+      <td>
+        <select aria-label="Kind of the new Stock" value={kind} onChange={(e) => setKind(e.target.value as StockKind)}>
+          <option value="lumber">Board</option>
+          <option value="sheet">Sheet</option>
+        </select>
+      </td>
+      <td colSpan={2}>
+        <small>Starts at a typical size; correct it to what your store sells.</small>
+      </td>
+      <td>
+        <button type="button" onClick={add} disabled={!name.trim()}>
+          + Add Stock
+        </button>
+      </td>
+    </tr>
+  );
+}

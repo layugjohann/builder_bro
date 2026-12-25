@@ -7,6 +7,7 @@ import {
   duplicateProject,
   getSampleProject,
   sampleProjects,
+  type AppSettings,
   type Project,
   type ProjectStore,
   type ProjectStoreAdapter,
@@ -25,6 +26,24 @@ function bookcase(overrides: Partial<Project> = {}): Project {
 }
 
 const v1Fixture = projectV1Fixture as unknown as Project;
+
+/** The default Stock Catalog with 3/4" plywood measured at 17.5 mm, MDF removed and a marine plywood added. */
+function editedCatalog(): AppSettings["stockCatalog"] {
+  return [
+    ...defaultAppSettings.stockCatalog
+      .filter((s) => s.id !== "mdf-3/4")
+      .map((s) => (s.id === "plywood-3/4" ? { ...s, thickness: 17.5 } : s)),
+    { id: "marine-3/4", name: 'Marine plywood 3/4"', kind: "sheet", thickness: 19, width: 1220, lengths: [2440], preferredLength: 2440 },
+  ];
+}
+
+const customSettings: AppSettings = {
+  ...defaultAppSettings,
+  stockCatalog: editedCatalog(),
+  kerf: 2.5,
+  ownedToolIds: ["clamps", "miter-saw"],
+  displayUnit: "mm",
+};
 
 /** The one contract every Project Store adapter must pass. */
 export function projectStoreContract(name: string, makeAdapter: AdapterFactory) {
@@ -214,13 +233,100 @@ export function projectStoreContract(name: string, makeAdapter: AdapterFactory) 
         const store = await freshStore();
         await expect(store.saveSettings({ ...defaultAppSettings, kerf: -1 })).rejects.toThrow(/invalid at kerf/);
       });
+
+      it("saves an edited Stock Catalog: changed actual sizes, added and removed Stock", async () => {
+        const store = await freshStore();
+        const settings = { ...defaultAppSettings, stockCatalog: editedCatalog() };
+        await store.saveSettings(settings);
+        expect(await store.getSettings()).toEqual(settings);
+      });
+
+      it("rejects a Stock Catalog with two Stock items sharing an id", async () => {
+        const store = await freshStore();
+        const [first] = defaultAppSettings.stockCatalog;
+        const stockCatalog = [...defaultAppSettings.stockCatalog, { ...first, name: "Another" }];
+        await expect(store.saveSettings({ ...defaultAppSettings, stockCatalog })).rejects.toThrow(
+          `invalid at stockCatalog.${stockCatalog.length - 1}.id: another Stock already has the id "${first.id}"`,
+        );
+      });
+
+      it("rejects Stock whose preferred length isn't one of its lengths", async () => {
+        const store = await freshStore();
+        const stockCatalog = defaultAppSettings.stockCatalog.map((s, i) => (i === 0 ? { ...s, preferredLength: 1000 } : s));
+        await expect(store.saveSettings({ ...defaultAppSettings, stockCatalog })).rejects.toThrow(
+          /invalid at stockCatalog\.0\.preferredLength/,
+        );
+      });
+
+      it("rejects Stock with a non-positive actual size", async () => {
+        const store = await freshStore();
+        const stockCatalog = defaultAppSettings.stockCatalog.map((s, i) => (i === 2 ? { ...s, thickness: 0 } : s));
+        await expect(store.saveSettings({ ...defaultAppSettings, stockCatalog })).rejects.toThrow(
+          /invalid at stockCatalog\.2\.thickness/,
+        );
+      });
+    });
+
+    describe("Settings export and import", () => {
+      it("round-trips Settings, leaving out the visitor API key", async () => {
+        const source = await freshStore();
+        await source.saveSettings({ ...customSettings, visitorApiKey: "visitor-secret" });
+        const file = await source.exportSettings();
+        expect(file).not.toContain("visitor-secret");
+        expect(JSON.parse(file)).not.toHaveProperty("visitorApiKey");
+
+        const target = await freshStore();
+        expect(await target.importSettings(file)).toEqual(customSettings);
+        expect(await target.getSettings()).toEqual(customSettings);
+        expect(await target.exportSettings()).toBe(file);
+      });
+
+      it("keeps this browser's visitor API key on import", async () => {
+        const source = await freshStore();
+        await source.saveSettings(customSettings);
+        const target = await freshStore();
+        await target.saveSettings({ ...defaultAppSettings, visitorApiKey: "mine" });
+        await target.importSettings(await source.exportSettings());
+        expect(await target.getSettings()).toEqual({ ...customSettings, visitorApiKey: "mine" });
+      });
+
+      it("rejects a file that isn't JSON", async () => {
+        await expect((await freshStore()).importSettings("nope")).rejects.toThrow(
+          "This file isn't Builder Bro Settings: it isn't valid JSON.",
+        );
+      });
+
+      it("rejects a Project file", async () => {
+        const store = await freshStore();
+        await expect(store.importSettings(JSON.stringify(projectV1Fixture))).rejects.toThrow(
+          "This file isn't valid Builder Bro Settings",
+        );
+        expect(await store.getSettings()).toEqual(defaultAppSettings);
+      });
+
+      it("rejects Settings from a newer, unknown version with a clear message", async () => {
+        const store = await freshStore();
+        const future = JSON.stringify({ ...JSON.parse(await store.exportSettings()), schemaVersion: 99 });
+        await expect(store.importSettings(future)).rejects.toThrow(
+          "These Settings were saved by a newer version of Builder Bro (Settings schema version 99). " +
+            "This app reads Settings up to schema version 1. Update the app, then try again.",
+        );
+      });
+
+      it("rejects invalid Settings and keeps the current ones", async () => {
+        const store = await freshStore();
+        await store.saveSettings(customSettings);
+        const invalid = JSON.stringify({ ...JSON.parse(await store.exportSettings()), kerf: -2 });
+        await expect(store.importSettings(invalid)).rejects.toThrow(/invalid at kerf/);
+        expect(await store.getSettings()).toEqual(customSettings);
+      });
     });
 
     it("keeps Projects and Settings when the store is opened again (a page reload)", async (ctx) => {
       const { adapter, reopen } = await makeAdapter();
       if (!reopen) return ctx.skip();
       const project = bookcase();
-      const settings = { ...defaultAppSettings, kerf: 2 };
+      const settings = customSettings;
       await createProjectStore(adapter).save(project);
       await createProjectStore(adapter).saveSettings(settings);
 

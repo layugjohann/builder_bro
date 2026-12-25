@@ -6,7 +6,14 @@ export {
   type Project,
   type ReferenceImage,
 } from "./project";
-export { defaultAppSettings, settingsSchemaVersion, type AppSettings } from "./settings";
+export {
+  defaultAppSettings,
+  settingsSchemaVersion,
+  SettingsReadError,
+  stockCatalogSchema,
+  type AppSettings,
+  type SettingsFile,
+} from "./settings";
 export { copySampleProject, getSampleProject, isSampleProjectId, sampleProjects } from "./samples";
 export { createProjectStore, ProjectStoreError, type ProjectStore, type ProjectStoreAdapter } from "./store";
 export { createInMemoryAdapter, createInMemoryProjectStore } from "./memory";

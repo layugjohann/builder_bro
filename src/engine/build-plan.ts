@@ -165,7 +165,7 @@ export function buildPlan(
       joints,
       cutList,
       shoppingList: { stock: countStock(stockLayouts), hardware: countHardware(ruleContext) },
-      toolList: listTools(ruleContext),
+      toolList: listTools(ruleContext, settings.ownedToolIds ?? []),
       stockLayouts,
       warnings: listBuildWarnings(ruleContext),
     },
