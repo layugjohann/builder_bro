@@ -29,7 +29,8 @@ function Size({ value }: { value: TargetDimensions }) {
   const length = (mm: number) => formatLength(mm, unit);
   return (
     <>
-      {length(value.width)} W × {length(value.height)} H × {length(value.depth)} D
+      <span className="nowrap">{length(value.width)} W</span> × <span className="nowrap">{length(value.height)} H</span> ×{" "}
+      <span className="nowrap">{length(value.depth)} D</span>
     </>
   );
 }

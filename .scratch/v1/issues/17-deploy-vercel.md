@@ -10,16 +10,16 @@
 
 Spec: `.scratch/v1/spec.md`
 
-- [ ] Pushing to main deploys, and the URL serves the app
-- [ ] The server-side Gemini key and passcode come only from Vercel environment variables
-- [ ] The deploy uses only free-tier features (ADR-0003)
-- [ ] The URL is recorded in `## Comments`
+- [x] Pushing to main deploys, and the URL serves the app
+- [x] The server-side Gemini key and passcode come only from Vercel environment variables
+- [x] The deploy uses only free-tier features (ADR-0003)
+- [x] The URL is recorded in `## Comments`
 
 ## Comments
 
 **2026-12-26: Implementer.**
 
-- **Expected URL:** <https://builder-bro.vercel.app> (the default domain for the Vercel project `builder-bro` from ticket 02). **Not yet verified:** on 2026-12-26 it returned HTTP 404. No deploy from `main` with this config has happened yet, and the agent sandbox has no Vercel CLI or dashboard access. After merging, the owner should open the project's Production deployment in Vercel, confirm the domain it shows, and correct this line if it differs.
+- **URL:** <https://builder-bro.vercel.app> (verified 2026-12-26, see the owner check below).
 - **Config:** `vercel.json` (Next.js framework, `npm ci` install, `npm run build`, `main` deploys to production). `npm run build` succeeds locally: `/api/interpret` is the only dynamic function, and every page is static or partially prerendered.
 - **Timeout:** the AI proxy route exports `maxDuration = 60`. That is twice a 30 s vision call and within Hobby's 60 s limit even without fluid compute. The Gemini call gives up at 50 s (it was 60 s) so the visitor sees "Gemini took too long" before the platform cuts the function off. `route.test.ts` checks both bounds.
 - **Secrets:** `GEMINI_API_KEY`, `OWNER_PASSCODE` and `GEMINI_MODEL` are read only from `process.env` in `server-config.ts`, and nothing in the repo sets them. Leave `INTERPRETER_ADAPTER` unset in Vercel. See `docs/deploy.md`.
@@ -47,3 +47,5 @@ Stacked on Base Issue 16: this Pull Request targets `issue/16-gemini-adapter`, t
 - Merging closes the Issue before the owner has checked it. The Run marks an Issue `done` as soon as its Pull Request is merged, so all four checkboxes would stay unticked and the 404 would go unresolved. The Finding itself says the owner must confirm the domain, correct the recorded URL, load the app and tick the boxes. That is work for the human, so the Pull Request should go to the owner rather than be merged automatically. The same unverified URL also appears in docs/deploy.md as fact: 'every push to main builds and deploys to https://builder-bro.vercel.app'. It should be corrected once the owner confirms the domain. _Basis: Review Session Non-critical Finding 1; docs/agents/sandcastle-pro-issues.md (status `done` is set when the Pull Request is merged); docs/deploy.md_
 - Apart from the deploy check, the change conforms. vercel.json targets the Next.js framework on Vercel Hobby. No paid add-ons, database, storage or analytics are configured. The AI proxy is still the only server function, and its maxDuration = 60 is within Hobby's limit and twice a 30 s vision call. The 50 s Gemini timeout is shorter than that, so the visitor sees 'took too long' before the platform cuts the function off. The server key and passcode come only from environment variables, and the server key is used only with the owner passcode. Once the owner has verified the deploy, these parts need no rework. _Basis: ADR-0003; Spec 'Implementation Decisions > Architecture' (Vercel Hobby) and 'Interpreter > AI proxy'; Issue 17 acceptance criteria 2 and 3_
 - route.test.ts only checks exported constants against fixed bounds, not observable behaviour. To support it, the change also exports geminiRequestTimeoutMs from the Interpreter's Gemini module. This departs slightly from the Testing Decisions principle, but it is a reasonable guard on deploy configuration and does not block the merge on its own. _Basis: Spec 'Testing Decisions' (tests assert on observable output through the interface); Review Session Non-critical Finding 2_
+
+**2026-12-26: Owner check (with Claude).** After the merge, GitHub shows Vercel's Production deployment of `main` as successful, and <https://builder-bro.vercel.app> returns HTTP 200 for `/`, `/new`, `/settings` and both Sample Projects. A headless Chrome run loaded every screen on phone (390 px) and laptop (1440 px), in light and dark, with no console errors. The 3D view draws and Part selection works. The earlier 404 was from before the first deploy of `main`. The key and passcode criterion is checked against the code: they're read only from `process.env` in `server-config.ts`, and nothing in the repo sets them.
