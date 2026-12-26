@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import type { Design, TargetDimensions } from "@/engine";
 import {
   AiProxyError,
@@ -14,6 +14,8 @@ import {
   type ShrunkImage,
 } from "@/interpreter";
 import { createProject, getBrowserProjectStore, type Project } from "@/project-store";
+import { PlanViewer } from "./build-plan-view";
+import { useBuildPlanner } from "./build-planner";
 import { ReferenceImageView } from "./reference-image";
 import { useSettings } from "./settings";
 import { TargetDimensionsInput } from "./target-dimensions-input";
@@ -156,130 +158,174 @@ export function PhotoProjectFlow() {
   const current = stepNumber(step);
 
   return (
-    <div style={{ maxWidth: 760, margin: "0 auto" }}>
-      <h1>New Project from a photo</h1>
-      <ol aria-label="Steps" style={{ display: "flex", gap: 16, listStyle: "none", padding: 0 }}>
+    <div className="page page--narrow">
+      <h1>New Project</h1>
+      <ol aria-label="Steps" className="steps">
         {steps.map((label, i) => (
-          <li key={label} aria-current={i === current ? "step" : undefined} style={{ fontWeight: i === current ? 700 : 400 }}>
+          <li key={label} aria-current={i === current ? "step" : undefined}>
             {i + 1} {label}
           </li>
         ))}
       </ol>
 
       {step.name === "photo" && (
-        <section aria-label="Photo">
+        <section aria-label="Photo" className="stack">
           <p>Upload a Reference Image: a photo of furniture you&apos;d like to build something like.</p>
-          <button type="button" onClick={() => cameraInput.current?.click()}>
-            Take a photo
-          </button>{" "}
-          <button type="button" onClick={() => libraryInput.current?.click()}>
-            Choose from library
-          </button>
+          <div className="row">
+            <button type="button" className="btn btn--hot" onClick={() => cameraInput.current?.click()}>
+              Take a photo
+            </button>
+            <button type="button" className="btn" onClick={() => libraryInput.current?.click()}>
+              Choose from library
+            </button>
+          </div>
           <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={onPhotoInput} />
           <input ref={libraryInput} type="file" accept="image/*" hidden onChange={onPhotoInput} />
-          <p role="note">
+          <p role="note" className="note">
             <strong>Don&apos;t upload sensitive photos;</strong> the free AI may use them for training.
           </p>
-          {photoError && <p role="alert">{photoError}</p>}
-          <p>
-            <button type="button" onClick={() => void startEmpty()}>
+          {photoError && (
+            <p role="alert" className="alert">
+              {photoError}
+            </p>
+          )}
+          <div>
+            <button type="button" className="text-btn" onClick={() => void startEmpty()}>
               Start from scratch instead
             </button>
-          </p>
+          </div>
         </section>
       )}
 
-      {photo && step.name !== "photo" && step.name !== "flags" && (
+      {photo && (step.name === "size" || step.name === "no-access" || step.name === "failed" || step.name === "unsupported") && (
         <ReferenceImageView image={{ src: photo.dataUrl }} alt="Your Reference Image" />
       )}
 
       {step.name === "size" && (
-        <section aria-label="Size">
-          <p>
-            <label>
-              Project name <input value={name} placeholder="Untitled" onChange={(e) => setName(e.target.value)} />
-            </label>
-          </p>
-          <TargetDimensionsInput value={targetDimensions} onChange={setTargetDimensions} />
-          <p>
-            <small>Measure to the outermost edges: tops, overhangs and legs.</small>
-          </p>
-          <button type="button" disabled={!loaded} onClick={() => void read()}>
-            Read photo
-          </button>{" "}
-          <button type="button" onClick={() => setStep({ name: "photo" })}>
-            Choose another photo
-          </button>
+        <section aria-label="Size" className="stack">
+          <label className="field">
+            <span className="field-label">Project name</span>
+            <input value={name} placeholder="Untitled" onChange={(e) => setName(e.target.value)} />
+          </label>
+          <TargetDimensionsInput value={targetDimensions} onChange={setTargetDimensions} large />
+          <p className="note">Measure to the outermost edges: tops, overhangs and legs.</p>
+          <div className="row">
+            <button type="button" className="btn btn--hot" disabled={!loaded} onClick={() => void read()}>
+              Read photo
+            </button>
+            <button type="button" className="text-btn" onClick={() => setStep({ name: "photo" })}>
+              Choose another photo
+            </button>
+          </div>
         </section>
       )}
 
-      {step.name === "reading" && <Reading />}
+      {step.name === "reading" && <Reading photo={photo} />}
 
       {step.name === "no-access" && (
-        <section aria-label="No AI access">
-          <p role="alert">{step.message}</p>
-          <Link href="/settings">Go to Settings</Link>{" "}
-          <button type="button" onClick={() => void startEmpty()}>
-            Start from scratch
-          </button>{" "}
-          <Link href="/">Browse Samples</Link>
+        <section aria-label="No AI access" className="card card--solid stack">
+          <p role="alert" className="field-label">
+            {step.message}
+          </p>
+          <div className="row">
+            <Link href="/settings" className="btn btn--hot">
+              Go to Settings
+            </Link>
+            <button type="button" className="btn" onClick={() => void startEmpty()}>
+              Start from scratch
+            </button>
+            <Link href="/" className="btn">
+              Browse Samples
+            </Link>
+          </div>
         </section>
       )}
 
       {step.name === "failed" && (
-        <section aria-label="Couldn't read the photo">
-          <p role="alert">{step.message}</p>
-          <button type="button" onClick={() => void read()}>
-            Try again
-          </button>{" "}
-          <button type="button" onClick={() => void startEmpty()}>
-            Start from an empty Design
-          </button>
+        <section aria-label="Couldn't read the photo" className="stack">
+          <p role="alert" className="alert">
+            {step.message}
+          </p>
+          <div className="row">
+            <button type="button" className="btn btn--hot" onClick={() => void read()}>
+              Try again
+            </button>
+            <button type="button" className="btn" onClick={() => void startEmpty()}>
+              Start from an empty Design
+            </button>
+          </div>
         </section>
       )}
 
       {step.name === "unsupported" && (
-        <section aria-label="Not supported">
+        <section aria-label="Not supported" className="card card--solid stack">
           <h2>We can&apos;t plan this one</h2>
           <p>{unsupportedExplanation(step.reason)}</p>
-          <p>
+          <p className="hint">
             Builder Bro plans Rectilinear Furniture: open shelving, bookcases, open cabinets, tables, desks and benches.
           </p>
-          <button type="button" onClick={() => void startEmpty()}>
-            Start from an empty Design
-          </button>{" "}
-          <Link href="/">Browse Samples</Link>
+          <div className="row">
+            <button type="button" className="btn btn--hot" onClick={() => void startEmpty()}>
+              Start from an empty Design
+            </button>
+            <Link href="/" className="btn">
+              Browse Samples
+            </Link>
+          </div>
         </section>
       )}
 
       {step.name === "flags" && (
-        <section aria-label="Result">
+        <section aria-label="Result" className="stack">
           <h2>Your Design is ready</h2>
+          <DesignPreview project={step.project} />
           {step.ignoredFeatures.map((feature) => (
-            <p key={feature} role="note" style={{ border: "2px solid", padding: 8 }}>
-              ⚠ {ignoredFeatureNote(feature)}
-            </p>
+            <div key={feature} role="note" className="hazard">
+              <div className="hazard__body">
+                <b className="hazard__title">Not supported yet</b>
+                <p>{ignoredFeatureNote(feature)}</p>
+              </div>
+            </div>
           ))}
-          <button type="button" onClick={() => openProject(step.project)}>
-            Open in editor
-          </button>
+          <div>
+            <button type="button" className="btn btn--hot" onClick={() => openProject(step.project)}>
+              Open in editor
+            </button>
+          </div>
         </section>
       )}
     </div>
   );
 }
 
-/** The Interpreter is running: a progress bar and a status line that changes every few seconds. */
-function Reading() {
+/** The 3D view of the Design the Interpreter produced, when it can be built. */
+function DesignPreview({ project }: { project: Project }) {
+  const planner = useBuildPlanner();
+  const result = useMemo(() => planner(project.design, project.targetDimensions), [planner, project]);
+  if (!result.ok) return null;
+  return (
+    <div className="card" style={{ padding: 0 }}>
+      <PlanViewer parts={result.plan.parts} selectedPartIds={[]} onSelectPart={() => {}} label={null} />
+    </div>
+  );
+}
+
+/** The Interpreter is running: the photo with a grid sweeping across it, and a status line that changes every few seconds. */
+function Reading({ photo }: { photo: ShrunkImage | null }) {
   const [index, setIndex] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setIndex((i) => Math.min(i + 1, readingMessages.length - 1)), readingMessageMs);
     return () => clearInterval(timer);
   }, []);
   return (
-    <section aria-label="Reading">
-      <progress aria-label="Reading your photo" style={{ width: "100%" }} />
-      <p role="status" aria-live="polite">
+    <section aria-label="Reading" className="stack" aria-busy="true">
+      {photo && (
+        <div className="reading">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo.dataUrl} alt="Your Reference Image, being read" />
+        </div>
+      )}
+      <p role="status" aria-live="polite" className="status-line">
         {readingMessages[index]}
       </p>
     </section>

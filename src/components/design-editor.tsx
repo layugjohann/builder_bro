@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { BayMode, Design, DesignNode, StockCatalog } from "@/engine";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { BayMode, BuildErrorCode, Design, DesignNode, StockCatalog } from "@/engine";
 import {
   addableAssemblies,
   addNode,
@@ -18,7 +18,14 @@ import {
   type NodePath,
   type ParamField,
 } from "@/editor/design-editing";
+import { Menu } from "./menu";
 import { LengthField } from "./target-dimensions-input";
+
+/** Build Errors that a fixed Bay size causes: those fields get the error outline. */
+const bayErrorCodes: readonly BuildErrorCode[] = ["bays-exceed-space", "fixed-bays-underfill"];
+
+/** The codes of the current Build Errors, so the fields at fault can be outlined. */
+const BuildErrorCodes = createContext<readonly BuildErrorCode[]>([]);
 
 type EditorProps = {
   design: Design;
@@ -26,6 +33,8 @@ type EditorProps = {
   onChange: (design: Design) => void;
   /** The Assembly path of the Part selected in the 3D view, if any. Its card is opened and highlighted. */
   selectedAssemblyPath: string | null;
+  /** The codes of the Design's current Build Errors, if any. */
+  errorCodes?: readonly BuildErrorCode[];
 };
 
 /**
@@ -33,13 +42,14 @@ type EditorProps = {
  * generated from the Assembly registry, and "Add Assembly" menus offering
  * what the registry allows at each place.
  */
-export function DesignEditor({ design, stockCatalog, onChange, selectedAssemblyPath }: EditorProps) {
+export function DesignEditor({ design, stockCatalog, onChange, selectedAssemblyPath, errorCodes = [] }: EditorProps) {
   const paths = assemblyPathsByNode(design);
   return (
-    <section aria-label="Design">
+    <BuildErrorCodes.Provider value={errorCodes}>
+    <section aria-label="Design" className="stack">
       <h2>Design</h2>
       {design.assemblies.length === 0 && (
-        <p>This Design is empty. Add an Assembly to start, e.g. a Carcass for a bookcase or a Top for a desk.</p>
+        <p className="hint">This Design is empty. Add an Assembly to start, e.g. a Carcass for a bookcase or a Top for a desk.</p>
       )}
       <NodeList
         nodes={design.assemblies}
@@ -51,6 +61,7 @@ export function DesignEditor({ design, stockCatalog, onChange, selectedAssemblyP
         selectedAssemblyPath={selectedAssemblyPath}
       />
     </section>
+    </BuildErrorCodes.Provider>
   );
 }
 
@@ -60,7 +71,7 @@ function NodeList({ nodes, parentPath, ...props }: TreeProps & { nodes: DesignNo
   return (
     <>
       {nodes.length > 0 && (
-        <ul style={{ listStyle: "none", paddingLeft: parentPath.length === 0 ? 0 : "1.25rem" }}>
+        <ul className="tree">
           {nodes.map((node, i) => (
             <NodeCard
               // Index and Assembly together: a card keeps its open state while siblings are edited.
@@ -102,22 +113,24 @@ function NodeCard({
   return (
     <li
       ref={card}
-      style={{
-        border: `1px ${selected ? "solid" : "dashed"} currentColor`,
-        outline: selected ? "3px solid #ffd23f" : undefined,
-        margin: "0.5rem 0",
-        padding: "0.5rem",
-      }}
+      className={`assembly-card${open ? " assembly-card--open" : ""}${selected ? " assembly-card--selected" : ""}`}
     >
-      <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
-        <button type="button" aria-expanded={open} onClick={() => setExpanded(!open)}>
-          {open ? "▾" : "▸"} {nodeSummary(node)}
+      <div className="assembly-card__head">
+        <button type="button" className="assembly-card__toggle" aria-expanded={open} onClick={() => setExpanded(!open)}>
+          <span aria-hidden>{open ? "▾" : "▸"}</span> {nodeSummary(node)}
         </button>
-        <button type="button" aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => onChange(moveNode(design, path, -1))}>
+        <button
+          type="button"
+          className="btn btn--icon"
+          aria-label={`Move ${label} up`}
+          disabled={index === 0}
+          onClick={() => onChange(moveNode(design, path, -1))}
+        >
           ↑
         </button>
         <button
           type="button"
+          className="btn btn--icon"
           aria-label={`Move ${label} down`}
           disabled={index === siblingCount - 1}
           onClick={() => onChange(moveNode(design, path, 1))}
@@ -126,13 +139,15 @@ function NodeCard({
         </button>
       </div>
       {open && (
-        <>
+        <div className="assembly-card__body">
           <ParamForm node={node} path={path} {...props} />
-          <button type="button" onClick={() => onChange(removeNode(design, path))}>
-            Remove {label}
-          </button>
           <NodeList nodes={node.children ?? []} parentPath={path} {...props} />
-        </>
+          <div>
+            <button type="button" className="text-btn" onClick={() => onChange(removeNode(design, path))}>
+              Remove {label}
+            </button>
+          </div>
+        </div>
       )}
     </li>
   );
@@ -152,23 +167,16 @@ function AddAssembly({
   const choices = addableAssemblies(design, parentPath);
   if (choices.length === 0) return null;
   return (
-    <label style={{ display: "block", margin: "0.5rem 0" }}>
-      + Add Assembly{" "}
-      <select
-        value=""
-        onChange={(event) => {
-          const name = event.target.value;
-          if (name) onChange(addNode(design, parentPath, newNode(name, stockCatalog)));
-        }}
-      >
-        <option value="">Choose…</option>
-        {choices.map((c) => (
-          <option key={c.name} value={c.name}>
-            {c.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div>
+      <Menu
+        label="+ Add Assembly"
+        buttonClassName={parentPath.length === 0 ? "btn" : "text-btn"}
+        items={choices.map((c) => ({
+          label: c.label,
+          onSelect: () => onChange(addNode(design, parentPath, newNode(c.name, stockCatalog))),
+        }))}
+      />
+    </div>
   );
 }
 
@@ -186,11 +194,15 @@ function ParamForm({ node, path, design, stockCatalog, onChange }: TreeProps & {
   };
 
   return (
-    <div>
+    <div className="stack">
       {paramFields(design, path).map((field) => (
         <Field key={field.key} field={field} value={values[field.key]} stockCatalog={stockCatalog} onChange={(v) => update(field.key, v)} />
       ))}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="field-error">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -211,8 +223,8 @@ function Field({
       const current = typeof value === "string" ? value : "";
       const known = stockCatalog.some((s) => s.id === current);
       return (
-        <label style={{ display: "block" }}>
-          {field.label}{" "}
+        <label className={`field${current && !known ? " field--error" : ""}`}>
+          <span className="field-label">{field.label}</span>
           <select value={current} onChange={(e) => onChange(e.target.value || undefined)}>
             {field.inheritable && <option value="">Same as the parent Assembly</option>}
             {current && !known && <option value={current}>Unknown Stock: {current}</option>}
@@ -227,8 +239,8 @@ function Field({
     }
     case "select":
       return (
-        <label style={{ display: "block" }}>
-          {field.label}{" "}
+        <label className="field">
+          <span className="field-label">{field.label}</span>
           <select value={String(value ?? "")} onChange={(e) => onChange(e.target.value)}>
             {field.options.map((o) => (
               <option key={o.value} value={o.value}>
@@ -270,8 +282,8 @@ function NumberField({ label, value, onChange }: { label: string; value: number;
     onChange(n);
   };
   return (
-    <label style={{ display: "block" }}>
-      {label}{" "}
+    <label className="field field--mono field--inline">
+      <span className="field-label">{label}</span>
       <input
         type="text"
         inputMode="decimal"
@@ -288,7 +300,11 @@ function NumberField({ label, value, onChange }: { label: string; value: number;
           }
         }}
       />
-      {error && <span role="alert"> {error}</span>}
+      {error && (
+        <span role="alert" className="field-error">
+          {error}
+        </span>
+      )}
     </label>
   );
 }
@@ -316,31 +332,32 @@ function BaysField({
   modes: BayMode[];
   onChange: (modes: BayMode[]) => void;
 }) {
+  const fixedAtFault = useContext(BuildErrorCodes).some((code) => bayErrorCodes.includes(code));
   const rows = Math.max(field.count, modes.length);
   const modeAt = (i: number): BayMode => modes[i] ?? { mode: "even" };
   const setAt = (i: number, mode: BayMode) =>
     onChange(Array.from({ length: Math.max(rows, i + 1) }, (_, j) => (j === i ? mode : modeAt(j))));
 
   return (
-    <fieldset>
+    <fieldset className="bays">
       <legend>{field.label}</legend>
       {Array.from({ length: rows }, (_, i) => {
         const mode = modeAt(i);
         const extra = i >= field.count;
         const name = `${field.itemLabel} ${i + 1}`;
         return (
-          <div key={i} style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
-            <span>
+          <div key={i} className="bay-row">
+            <span className="bay-row__name">
               {name}
               {extra && " (no such " + field.itemLabel + ")"}
             </span>
-            <span role="group" aria-label={`${name} sizing`}>
+            <span role="group" aria-label={`${name} sizing`} className="seg">
               {bayModeOptions.map((o) => (
                 <button
                   key={o.mode}
                   type="button"
+                  className="btn"
                   aria-pressed={mode.mode === o.mode}
-                  style={{ fontWeight: mode.mode === o.mode ? "bold" : "normal" }}
                   onClick={() => {
                     if (o.mode === mode.mode) return;
                     setAt(
@@ -361,10 +378,16 @@ function BaysField({
               <NumberField label="Weight" value={mode.weight} onChange={(weight) => setAt(i, { mode: "ratio", weight })} />
             )}
             {mode.mode === "fixed" && (
-              <LengthField label="Size" value={mode.size} onChange={(size) => setAt(i, { mode: "fixed", size })} />
+              <LengthField
+                label="Size"
+                inline
+                invalid={fixedAtFault}
+                value={mode.size}
+                onChange={(size) => setAt(i, { mode: "fixed", size })}
+              />
             )}
             {extra && (
-              <button type="button" onClick={() => onChange(modes.slice(0, i))}>
+              <button type="button" className="text-btn" onClick={() => onChange(modes.slice(0, i))}>
                 Remove
               </button>
             )}

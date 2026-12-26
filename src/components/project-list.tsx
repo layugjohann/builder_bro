@@ -2,10 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TargetDimensions } from "@/engine";
-import { createProject, duplicateProject, getBrowserProjectStore, sampleProjects, type Project } from "@/project-store";
+import {
+  buildProgressSummary,
+  createProject,
+  duplicateProject,
+  getBrowserProjectStore,
+  sampleProjects,
+  type Project,
+} from "@/project-store";
 import { formatLength } from "@/units/format";
+import { useBuildPlanner } from "./build-planner";
+import { Menu } from "./menu";
+import { PlanDrawing } from "./plan-drawing";
+import { ProgressBar } from "./progress-bar";
 import { ReferenceImageThumbnail } from "./reference-image";
 import { useDisplayUnit } from "./units";
 
@@ -133,17 +144,22 @@ export function ProjectList() {
 
   const firstVisit = projects !== null && projects.length === 0;
 
+  const importButton = (
+    <button type="button" className="text-btn" onClick={() => importInput.current?.click()}>
+      Import ↥
+    </button>
+  );
+
   const samples = (
-    <section>
-      <h2>Sample Projects</h2>
+    <section className="stack" aria-labelledby="samples-heading">
+      <div className="section-heading">
+        <h2 id="samples-heading">Sample Projects</h2>
+      </div>
       {firstVisit && <p>See a plan in 10 seconds.</p>}
-      <ul>
+      <ul className="card-grid">
         {sampleProjects.map((sample) => (
           <li key={sample.id}>
-            <Link href={`/p/${sample.id}`}>
-              <ReferenceImageThumbnail image={sample.referenceImage} />
-              {sample.name}
-            </Link> · <Size value={sample.targetDimensions} />
+            <SampleCard sample={sample} />
           </li>
         ))}
       </ul>
@@ -151,21 +167,31 @@ export function ProjectList() {
   );
 
   return (
-    <>
-      {error && <p role="alert">{error}</p>}
-      <p>
-        <Link href="/new">+ New Project from a photo</Link> <span>Upload a photo of furniture you like.</span>
-      </p>
-      <button type="button" onClick={() => void startFromScratch()}>
-        + New Project from scratch
-      </button>{" "}
-      <span>Start from an empty Design and build it in the editor.</span>
+    <div className="page">
+      {error && (
+        <p role="alert" className="alert">
+          {error}
+        </p>
+      )}
+      <div className="row">
+        <Menu
+          label="+ New Project ▾"
+          buttonClassName="btn btn--hot"
+          items={[
+            { label: "From a photo", onSelect: () => router.push("/new") },
+            { label: "From scratch", onSelect: () => void startFromScratch() },
+          ]}
+        />
+        {firstVisit && importButton}
+      </div>
       {firstVisit && samples}
-      <section>
-        {!firstVisit && <h2>Your Projects</h2>}
-        <button type="button" onClick={() => importInput.current?.click()}>
-          Import
-        </button>
+      <section className="stack" aria-labelledby={firstVisit ? undefined : "your-projects-heading"}>
+        {!firstVisit && (
+          <div className="section-heading">
+            <h2 id="your-projects-heading">Your Projects</h2>
+            {importButton}
+          </div>
+        )}
         <input
           ref={importInput}
           type="file"
@@ -178,24 +204,72 @@ export function ProjectList() {
           }}
         />
         {projects === null ? (
-          <p>Loading…</p>
+          <p className="dim">Loading…</p>
         ) : (
-          <ul>
-            {projects.map((project) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                onRename={(name) => void rename(project, name)}
-                onDuplicate={() => void duplicate(project)}
-                onExport={() => void exportProject(project)}
-                onDelete={() => remove(project)}
-              />
-            ))}
-          </ul>
+          projects.length > 0 && (
+            <ul className="card-grid">
+              {projects.map((project) => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  onRename={(name) => void rename(project, name)}
+                  onDuplicate={() => void duplicate(project)}
+                  onExport={() => void exportProject(project)}
+                  onDelete={() => remove(project)}
+                />
+              ))}
+            </ul>
+          )
         )}
       </section>
       {!firstVisit && samples}
-    </>
+    </div>
+  );
+}
+
+/** A Project's picture for its card: a line drawing of its Build Plan, else its Reference Image, else an empty box. */
+function CardPicture({ project }: { project: Project }) {
+  const planner = useBuildPlanner();
+  const result = useMemo(() => planner(project.design, project.targetDimensions), [planner, project]);
+  if (result.ok && result.plan.parts.length > 0) {
+    return <PlanDrawing parts={result.plan.parts} className="project-card__drawing" />;
+  }
+  if (project.referenceImage) {
+    return (
+      <span className="project-card__drawing">
+        <ReferenceImageThumbnail image={project.referenceImage} />
+      </span>
+    );
+  }
+  return <span className="project-card__drawing card" aria-hidden />;
+}
+
+/** "Cut N of M" and a bar, for a Project with a Build Plan. */
+function CardProgress({ project }: { project: Project }) {
+  const planner = useBuildPlanner();
+  const result = useMemo(() => planner(project.design, project.targetDimensions), [planner, project]);
+  if (!result.ok || result.plan.parts.length === 0) return null;
+  const { cut, parts } = buildProgressSummary(project.buildProgress, result.plan);
+  return <ProgressBar done={cut} total={parts} label="Cut" />;
+}
+
+function SampleCard({ sample }: { sample: Project }) {
+  return (
+    <Link href={`/p/${sample.id}`} className="card project-card" style={{ textDecoration: "none", gridTemplateColumns: "72px minmax(0, 1fr)" }}>
+      {sample.referenceImage ? (
+        <span className="project-card__drawing">
+          <ReferenceImageThumbnail image={sample.referenceImage} />
+        </span>
+      ) : (
+        <CardPicture project={sample} />
+      )}
+      <span className="stack" style={{ gap: 2 }}>
+        <span className="project-card__name">{sample.name}</span>
+        <span className="size-line">
+          <Size value={sample.targetDimensions} />
+        </span>
+      </span>
+    </Link>
   );
 }
 
@@ -213,42 +287,62 @@ function ProjectCard({
   onDelete: () => void;
 }) {
   const [draftName, setDraftName] = useState<string | null>(null);
+  const name = project.name || "Untitled";
 
   return (
-    <li>
-      {draftName === null ? (
-        <Link href={`/p/${project.id}`}>{project.name || "Untitled"}</Link>
-      ) : (
-        <form
-          style={{ display: "inline" }}
-          onSubmit={(event) => {
-            event.preventDefault();
-            onRename(draftName.trim());
-            setDraftName(null);
-          }}
-        >
-          <input aria-label="Project name" value={draftName} onChange={(e) => setDraftName(e.target.value)} autoFocus />
-          <button type="submit">Save</button>
-          <button type="button" onClick={() => setDraftName(null)}>
-            Cancel
-          </button>
-        </form>
-      )}{" "}
-      · <Size value={project.targetDimensions} />{" "}
-      {draftName === null && (
-        <button type="button" onClick={() => setDraftName(project.name)}>
-          Rename
-        </button>
-      )}
-      <button type="button" onClick={onDuplicate}>
-        Duplicate
-      </button>
-      <button type="button" onClick={onExport}>
-        Export
-      </button>
-      <button type="button" onClick={onDelete}>
-        Delete
-      </button>
+    <li className="card project-card">
+      <Link href={`/p/${project.id}`} tabIndex={-1} aria-hidden>
+        <CardPicture project={project} />
+      </Link>
+      <div className="stack" style={{ gap: 4 }}>
+        {draftName === null ? (
+          <Link href={`/p/${project.id}`} className="project-card__name">
+            {name}
+          </Link>
+        ) : (
+          <form
+            className="stack"
+            style={{ gap: 6 }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              onRename(draftName.trim());
+              setDraftName(null);
+            }}
+          >
+            <input
+              className="input"
+              aria-label="Project name"
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+              autoFocus
+            />
+            <span className="row">
+              <button type="submit" className="btn">
+                Save
+              </button>
+              <button type="button" className="text-btn" onClick={() => setDraftName(null)}>
+                Cancel
+              </button>
+            </span>
+          </form>
+        )}
+        <span className="size-line">
+          <Size value={project.targetDimensions} />
+        </span>
+        <CardProgress project={project} />
+      </div>
+      <Menu
+        label="⋯"
+        buttonLabel={`Actions for ${name}`}
+        buttonClassName="btn btn--icon"
+        align="end"
+        items={[
+          { label: "Rename", onSelect: () => setDraftName(project.name) },
+          { label: "Duplicate", onSelect: onDuplicate },
+          { label: "Export", onSelect: onExport },
+          { label: "Delete", onSelect: onDelete },
+        ]}
+      />
     </li>
   );
 }

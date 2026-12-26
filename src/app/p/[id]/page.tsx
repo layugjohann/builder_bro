@@ -1,12 +1,14 @@
 import { Suspense } from "react";
-import { AppHeader } from "@/components/app-header";
-import { ProjectScreen } from "@/components/project-screen";
+import { ProjectMessage, ProjectScreen } from "@/components/project-screen";
 
-export default function ProjectPage({ params }: PageProps<"/p/[id]">) {
+export default function ProjectPage({ params, searchParams }: PageProps<"/p/[id]">) {
   return (
     <main>
-      <AppHeader />
-      <Suspense fallback={<p>Loading…</p>}>{params.then(({ id }) => <ProjectScreen id={id} />)}</Suspense>
+      <Suspense fallback={<ProjectMessage>Loading…</ProjectMessage>}>
+        {Promise.all([params, searchParams]).then(([{ id }, { side }]) => (
+          <ProjectScreen id={id} side={side === "edit" || side === "plan" ? side : undefined} />
+        ))}
+      </Suspense>
     </main>
   );
 }

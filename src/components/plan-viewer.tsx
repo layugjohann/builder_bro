@@ -15,16 +15,22 @@ import { explodeFactor, explodeOffsets, placementBounds, placementCenter } from 
 export function PlanViewer({
   parts,
   selectedPartIds,
+  cutPartIds = [],
   onSelectPart,
   label,
+  emptyMessage,
 }: {
   parts: Part[];
   /** The Parts drawn highlighted, e.g. every Part identical to the one tapped. */
-  selectedPartIds: string[];
+  selectedPartIds: readonly string[];
+  /** Parts ticked off as cut (Build Progress), drawn solid and dimmed. */
+  cutPartIds?: readonly string[];
   /** Called with the tapped Part's id, or null when empty space is tapped. */
   onSelectPart: (partId: string | null) => void;
   /** Text shown in the tag at the top of the view, e.g. the selected Part's name and dimensions. */
   label: string | null;
+  /** Shown instead of the 3D view when there are no Parts to draw. */
+  emptyMessage?: string;
 }) {
   const [exploded, setExploded] = useState(false);
   const [resetCount, setResetCount] = useState(0);
@@ -36,6 +42,15 @@ export function PlanViewer({
   const offsets = useMemo(() => explodeOffsets(parts), [parts]);
   const radius = (Math.hypot(bounds.size.x, bounds.size.y, bounds.size.z) / 2) * (exploded ? 1 + explodeFactor : 1);
   const selected = new Set(selectedPartIds);
+  const cut = new Set(cutPartIds);
+
+  if (parts.length === 0) {
+    return (
+      <div className="stage">
+        <p className="stage-empty">{emptyMessage ?? "Nothing to draw yet."}</p>
+      </div>
+    );
+  }
 
   // A drag that rotates the view also ends in a click; only a tap that barely moved selects.
   const isTap = (event: { clientX: number; clientY: number }) => {
@@ -45,7 +60,8 @@ export function PlanViewer({
 
   return (
     <div
-      style={{ position: "relative", width: "100%", height: "44vh", minHeight: 280, touchAction: "none" }}
+      className="stage"
+      style={{ touchAction: "none" }}
       onPointerDown={(event) => {
         pointerDown.current = { x: event.clientX, y: event.clientY };
       }}
@@ -68,6 +84,7 @@ export function PlanViewer({
                 part={part}
                 offset={exploded ? offsets.get(part.id) : undefined}
                 selected={selected.has(part.id)}
+                cut={cut.has(part.id)}
                 colors={colors}
                 animate={!reducedMotion}
                 onTap={(event) => {
@@ -81,29 +98,11 @@ export function PlanViewer({
         </group>
       </Canvas>
       {label && (
-        <div
-          role="status"
-          style={{
-            position: "absolute",
-            top: 8,
-            left: "50%",
-            transform: "translateX(-50%)",
-            maxWidth: "calc(100% - 16px)",
-            padding: "4px 10px",
-            borderRadius: 4,
-            background: "#ffd23f",
-            color: "#111111",
-            fontFamily: "var(--font-geist-mono), monospace",
-            fontVariantNumeric: "tabular-nums",
-            fontWeight: 600,
-            textAlign: "center",
-            pointerEvents: "none",
-          }}
-        >
+        <div role="status" className="stage-tag">
           {label}
         </div>
       )}
-      <div style={{ position: "absolute", left: 8, bottom: 8, display: "flex", gap: 8 }}>
+      <div className="stage-controls">
         <ViewerButton pressed={exploded} onClick={() => setExploded((value) => !value)}>
           Explode
         </ViewerButton>
@@ -131,30 +130,17 @@ function ViewerButton({
   children: string;
 }) {
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      style={{
-        minWidth: 44,
-        minHeight: 44,
-        padding: "0 12px",
-        borderRadius: 4,
-        border: "1.5px solid currentColor",
-        background: pressed ? "var(--foreground)" : "var(--background)",
-        color: pressed ? "var(--background)" : "var(--foreground)",
-        font: "inherit",
-      }}
-    >
+    <button type="button" className="btn" aria-pressed={pressed} onClick={onClick}>
       {children}
     </button>
   );
 }
 
-type ViewerColors = { ink: string; face: string; faceOpacity: number; hot: string };
+type ViewerColors = { ink: string; inkDim: string; face: string; faceOpacity: number; hot: string };
 
-const darkColors: ViewerColors = { ink: "#dfeaff", face: "#ffffff", faceOpacity: 0.12, hot: "#ffd23f" };
-const lightColors: ViewerColors = { ink: "#0f3d7a", face: "#0f3d7a", faceOpacity: 0.06, hot: "#ffd23f" };
+// The theme's --ink, --ink-dim and --hot (see globals.css).
+const darkColors: ViewerColors = { ink: "#dfeaff", inkDim: "#9fc0ff", face: "#ffffff", faceOpacity: 0.12, hot: "#ffd23f" };
+const lightColors: ViewerColors = { ink: "#0f3d7a", inkDim: "#46628f", face: "#0f3d7a", faceOpacity: 0.06, hot: "#ffd23f" };
 
 function useViewerColors(): ViewerColors {
   return useMediaQuery("(prefers-color-scheme: dark)") ? darkColors : lightColors;
@@ -177,6 +163,7 @@ function PartBox({
   part,
   offset,
   selected,
+  cut,
   colors,
   animate,
   onTap,
@@ -184,6 +171,7 @@ function PartBox({
   part: Part;
   offset: Vec3 | undefined;
   selected: boolean;
+  cut: boolean;
   colors: ViewerColors;
   animate: boolean;
   onTap: (event: ThreeEvent<MouseEvent>) => void;
@@ -217,9 +205,9 @@ function PartBox({
     <group ref={ref}>
       <mesh geometry={geometry} onClick={onTap} renderOrder={selected ? 1 : 0}>
         <meshBasicMaterial
-          color={selected ? colors.hot : colors.face}
+          color={selected ? colors.hot : cut ? colors.inkDim : colors.face}
           transparent
-          opacity={selected ? 0.8 : colors.faceOpacity}
+          opacity={selected ? 0.8 : cut ? 0.6 : colors.faceOpacity}
           depthWrite={false}
         />
         <lineSegments geometry={edges}>
