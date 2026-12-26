@@ -5,7 +5,7 @@
 **Blocked by:** 01, 09, 10, 13, 14, 15, 19
 **Stacked on:** issue/19-build-progress
 
-**Status:** awaiting-merge
+**Status:** done
 **Pull Request:** https://github.com/layugjohann/builder_bro/pull/17
 
 Spec: `.scratch/v1/spec.md`
@@ -52,3 +52,10 @@ Usage: Body writer 2 input, 1,295 output, 80,057 cache creation, 12,023 cache re
 **Pull Request opened**: https://github.com/layugjohann/builder_bro/pull/17
 
 Stacked on Base Issue 19: this Pull Request targets `issue/19-build-progress`, the branch of https://github.com/layugjohann/builder_bro/pull/16. Merge that Pull Request first.
+
+**Merge Verdict: escalate** for Pull Request #17 at head commit `835fbfcd8eaff17db5a42f3361b66a2aaf9bf08a`
+
+- Nobody has checked the Issue's two main acceptance criteria. The Implementer says browsers can't launch in the sandbox, so phone and laptop layouts and both themes 'still need a human to look at them in a browser'. The whole point of this ticket is that every screen looks like the approved brief, and that has only been judged from code. The CSS tokens match the brief's colour table exactly, but whether the screens match can't be confirmed without rendering them. _Basis: Issue 18 acceptance criteria 'Every screen in the brief matches it on phone and desktop' and 'Light and dark themes both work'; Spec § UI (defers to .scratch/v1/ui-design-brief.md); Implementer comment 'Not checked visually'_
+- Some departures from the brief were left out of the Implementer's deviation list and only appear because the Review Session found them. The phone bottom sheet with 14 px top corners isn't built. The 3D tag shows measurements at 14 px, below the brief's 'never smaller than 20 px' rule for reading at arm's length. Neither blocks on its own, but a human should accept them in the same browser check. _Basis: Brief § Shape and spacing (bottom-sheet radius) and § Accessibility and the workshop (20 px minimum); Issue 18 criterion 'Any deviation from the brief is noted in ## Comments'; Review Session Findings 1 and 6_
+- Apart from that the change conforms and nothing else would block it. The Cut List is now one ticket per Part instead of user story 26's grouped rows. That follows the brief the owner approved ('Cut list: one ticket per Part, not grouped'), and the engine's grouped cutList still drives the 1/3 circles and the 'Shelf ×3' tag. The UI does no geometry of its own: the card drawings only project the placed boxes the engine returns, so ADR-0001 and ADR-0004 hold. Fonts are served by the app through next/font, so the browser never contacts Google (ADR-0003). Glossary terms are used correctly in the app's text, and the other Findings are minor: indentation, the focus ring on error fields, the missing h1 on Edit, and the Sample Reference Image appearing only on Edit. _Basis: Spec user story 26 vs brief § Project · Plan 'Tabs'; ADR-0001; ADR-0003; ADR-0004 Consequences; GLOSSARY.md; Review Session Findings 2–5 and 7_
+- A small note on ADR-0004 that doesn't block. Build Warning titles are a lookup table in build-plan-view.tsx, keyed by the warning's rule. Adding a Build Warning rule now means editing that UI file as well as the rule file and the existing BuildWarningRule list in engine/types.ts. The compiler flags a missing title, but it moves away from one file per rule. A title field on the rule definition would keep it in one place. _Basis: ADR-0004; Spec user story 54_
