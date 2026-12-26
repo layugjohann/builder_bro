@@ -16,7 +16,7 @@ The word "blueprint" is only the name of this visual theme. App text always says
 
 ## Theme
 
-The app follows the system light/dark setting. There is no manual toggle in v1.
+The app follows the system light/dark setting until the owner picks one with the light/dark toggle in the header (sun or moon icon, beside Settings). The pick is kept in this browser.
 
 - **Dark = Blueprint.** Navy paper, white ink.
 - **Light = Whiteprint.** Pale blue paper, navy ink.

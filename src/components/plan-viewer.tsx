@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { BoxGeometry, EdgesGeometry, type Group, type PerspectiveCamera, Vector3 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Part, Vec3 } from "@/engine";
+import { useTheme } from "./theme";
 import { explodeFactor, explodeOffsets, placementBounds, placementCenter } from "@/viewer/explode";
 
 /**
@@ -143,7 +144,7 @@ const darkColors: ViewerColors = { ink: "#dfeaff", inkDim: "#9fc0ff", face: "#ff
 const lightColors: ViewerColors = { ink: "#0f3d7a", inkDim: "#46628f", face: "#0f3d7a", faceOpacity: 0.06, hot: "#ffd23f" };
 
 function useViewerColors(): ViewerColors {
-  return useMediaQuery("(prefers-color-scheme: dark)") ? darkColors : lightColors;
+  return useTheme() === "dark" ? darkColors : lightColors;
 }
 
 function useMediaQuery(query: string): boolean {
