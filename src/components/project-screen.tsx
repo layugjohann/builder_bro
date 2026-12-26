@@ -209,6 +209,16 @@ function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+/** The ticks in some Build Progress, e.g. "3 cut ticks and 1 bought tick". */
+function describeTicks(progress: BuildProgress): string {
+  return [
+    progress.cutPartIds.length > 0 && plural(progress.cutPartIds.length, "cut tick"),
+    progress.boughtItemIds.length > 0 && plural(progress.boughtItemIds.length, "bought tick"),
+  ]
+    .filter(Boolean)
+    .join(" and ");
+}
+
 function ProjectEditor({ initialProject, side }: { initialProject: Project; side?: ProjectSide }) {
   const router = useRouter();
   const { project, update, saveStatus, saveError } = useAutosavedProject(initialProject);
@@ -227,7 +237,11 @@ function ProjectEditor({ initialProject, side }: { initialProject: Project; side
   const dialog = useRef<HTMLDialogElement>(null);
 
   // Stored ticks for a Build Plan that has since changed (through Settings) are cleared, once the Settings are known.
+  // They can't be kept, but the user is told, so a Settings change never loses their progress silently.
   const staleTicks = settingsLoaded && hasTicks(project.buildProgress) && progress !== project.buildProgress;
+  const [clearedBySettings, setClearedBySettings] = useState<string | null>(null);
+  const staleTicksText = staleTicks ? describeTicks(project.buildProgress) : null;
+  if (staleTicksText && clearedBySettings !== staleTicksText) setClearedBySettings(staleTicksText);
   useEffect(() => {
     if (staleTicks) update({ buildProgress: progress });
   }, [staleTicks, progress, update]);
@@ -286,15 +300,7 @@ function ProjectEditor({ initialProject, side }: { initialProject: Project; side
     void saveCopy({ ...copy, ...applyTo(copy, pendingEdit.edit) }, "Couldn't duplicate this Project", "edit");
   };
 
-  const ticksToClear = pendingEdit
-    ? [
-        pendingEdit.progress.cutPartIds.length > 0 && plural(pendingEdit.progress.cutPartIds.length, "cut tick"),
-        pendingEdit.progress.boughtItemIds.length > 0 &&
-          plural(pendingEdit.progress.boughtItemIds.length, "bought tick"),
-      ]
-        .filter(Boolean)
-        .join(" and ")
-    : "";
+  const ticksToClear = pendingEdit ? describeTicks(pendingEdit.progress) : "";
 
   return (
     <>
@@ -331,11 +337,24 @@ function ProjectEditor({ initialProject, side }: { initialProject: Project; side
           </>
         }
         intro={
-          error && (
-            <p role="alert" className="alert">
-              {error}
-            </p>
-          )
+          <>
+            {error && (
+              <p role="alert" className="alert">
+                {error}
+              </p>
+            )}
+            {clearedBySettings && (
+              <div role="status" className="card card--solid row" style={{ justifyContent: "space-between" }}>
+                <span>
+                  Your Settings (Stock Catalog or Kerf) changed this Project&apos;s plan since you last opened it, so its{" "}
+                  {clearedBySettings} were cleared.
+                </span>
+                <button type="button" className="text-btn" onClick={() => setClearedBySettings(null)}>
+                  OK
+                </button>
+              </div>
+            )}
+          </>
         }
         initialSide={side}
         referenceImage={project.referenceImage}

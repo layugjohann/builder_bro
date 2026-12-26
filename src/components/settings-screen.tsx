@@ -253,7 +253,7 @@ function StockCatalogEditor({ catalog, onChange }: { catalog: StockCatalog; onCh
       <tbody>
         {catalog.map((stock, index) => (
           <tr key={stock.id}>
-            <td>
+            <td data-label="Name">
               <input
                 className="input"
                 aria-label={`Name of Stock ${stock.id}`}
@@ -262,7 +262,7 @@ function StockCatalogEditor({ catalog, onChange }: { catalog: StockCatalog; onCh
               />
               <small className="ticket__meta">id: {stock.id}</small>
             </td>
-            <td>
+            <td data-label="Kind">
               <select
                 className="select"
                 aria-label={`Kind of ${stock.name}`}
@@ -395,7 +395,7 @@ function AddStockRow({ catalog, onAdd }: { catalog: StockCatalog; onAdd: (stock:
   };
   return (
     <tr>
-      <td>
+      <td data-label="New Stock">
         <input
           className="input"
           aria-label="Name of the new Stock"
@@ -405,7 +405,7 @@ function AddStockRow({ catalog, onAdd }: { catalog: StockCatalog; onAdd: (stock:
           onKeyDown={(e) => e.key === "Enter" && add()}
         />
       </td>
-      <td>
+      <td data-label="Kind">
         <select className="select" aria-label="Kind of the new Stock" value={kind} onChange={(e) => setKind(e.target.value as StockKind)}>
           <option value="lumber">Board</option>
           <option value="sheet">Sheet</option>

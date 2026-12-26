@@ -164,7 +164,8 @@ export function ProjectWorkspace({
         <div className="project-head__title">
           {mode === "edit" && editTitle ? editTitle : title}
           <p className="size-line">
-            {length(width)} W × {length(height)} H × {length(depth)} D
+            <span className="nowrap">{length(width)} W</span> × <span className="nowrap">{length(height)} H</span> ×{" "}
+            <span className="nowrap">{length(depth)} D</span>
           </p>
         </div>
         {actions && <div className="row">{actions}</div>}

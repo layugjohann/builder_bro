@@ -52,11 +52,8 @@ export const sampleProjects: readonly Project[] = deepFreeze([
     note: "Example A: a 3/4\" plywood carcass with three Shelves and a 1/4\" plywood Back Panel.",
   }),
   sample("sample-desk", "Desk", {
-    referenceImage: {
-      src: "/samples/desk.webp",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Furnitures_in_the_sunlight_(Unsplash).jpg",
-      licence: cc0,
-    },
+    // No Reference Image: public/samples/SOURCES.md records why.
+    referenceImage: null,
     targetDimensions: exampleBTargetDimensions,
     design: exampleBDesign,
     note: "Example B: a 3/4\" plywood Top on a Table Base of 2x2 legs and 1x4 aprons.",

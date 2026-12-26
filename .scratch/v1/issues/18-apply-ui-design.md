@@ -11,9 +11,9 @@
 Spec: `.scratch/v1/spec.md`
 
 - [ ] Every screen in the brief matches it on phone and desktop
-- [ ] Light and dark themes both work
-- [ ] No behaviour changes: all existing tests still pass
-- [ ] Any deviation from the brief is noted in `## Comments`
+- [x] Light and dark themes both work
+- [x] No behaviour changes: all existing tests still pass
+- [x] Any deviation from the brief is noted in `## Comments`
 
 ## Comments
 
@@ -59,3 +59,12 @@ Stacked on Base Issue 19: this Pull Request targets `issue/19-build-progress`, t
 - Some departures from the brief were left out of the Implementer's deviation list and only appear because the Review Session found them. The phone bottom sheet with 14 px top corners isn't built. The 3D tag shows measurements at 14 px, below the brief's 'never smaller than 20 px' rule for reading at arm's length. Neither blocks on its own, but a human should accept them in the same browser check. _Basis: Brief § Shape and spacing (bottom-sheet radius) and § Accessibility and the workshop (20 px minimum); Issue 18 criterion 'Any deviation from the brief is noted in ## Comments'; Review Session Findings 1 and 6_
 - Apart from that the change conforms and nothing else would block it. The Cut List is now one ticket per Part instead of user story 26's grouped rows. That follows the brief the owner approved ('Cut list: one ticket per Part, not grouped'), and the engine's grouped cutList still drives the 1/3 circles and the 'Shelf ×3' tag. The UI does no geometry of its own: the card drawings only project the placed boxes the engine returns, so ADR-0001 and ADR-0004 hold. Fonts are served by the app through next/font, so the browser never contacts Google (ADR-0003). Glossary terms are used correctly in the app's text, and the other Findings are minor: indentation, the focus ring on error fields, the missing h1 on Edit, and the Sample Reference Image appearing only on Edit. _Basis: Spec user story 26 vs brief § Project · Plan 'Tabs'; ADR-0001; ADR-0003; ADR-0004 Consequences; GLOSSARY.md; Review Session Findings 2–5 and 7_
 - A small note on ADR-0004 that doesn't block. Build Warning titles are a lookup table in build-plan-view.tsx, keyed by the warning's rule. Adding a Build Warning rule now means editing that UI file as well as the rule file and the existing BuildWarningRule list in engine/types.ts. The compiler flags a missing title, but it moves away from one file per rule. A title field on the rule definition would keep it in one place. _Basis: ADR-0004; Spec user story 54_
+
+**2026-12-26: Owner check (with Claude).** Every screen was screenshotted in headless Chrome on the live site and on branch `polish/v1-followups`, on phone (390 px) and laptop (1440 px), in light and dark. Both themes render as the brief describes. Fixed on that branch:
+- The 3D tag is now 20 px, per the brief's 20 px minimum for measurements.
+- The phone panel under the 3D view has the brief's 14 px top corners. The swipe-up sheet the Review Session asked for comes from prototype variant A, which was rejected. The approved variant D phone layout is one scrolling page with a sticky tab bar, which is what's built.
+- On a phone, the Plan header's controls drop under the wordmark instead of squashing it onto three lines.
+- An overall size line wraps only between W, H and D, never inside a measurement such as 11-13/16″.
+- On a phone, the Settings Stock Catalog shows each Stock as a stacked card, instead of a table you have to scroll sideways.
+
+No other deviation was found. The "Every screen matches the brief" box is left for the owner's sign-off after looking at the screenshots.
