@@ -132,7 +132,7 @@ export function ProjectWorkspace({
   return (
     <>
       <AppHeader page={mode === "plan" ? "Plan" : "Edit"}>
-        <span className="row" style={{ gap: 6 }}>
+        <span className="mode-switch">
           <span role="group" aria-label="Edit or Plan" className="seg">
             <button type="button" className="btn" aria-pressed={mode === "edit"} onClick={() => switchMode("edit")}>
               Edit

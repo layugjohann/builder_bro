@@ -135,6 +135,7 @@ There are four places, with no tab bar:
 4. **Settings** `/settings`
 
 - **Header:** the logo and wordmark (one link to Home) on the left, and a Settings icon button on the right.
+- **Build Warning count:** a small `--hot` badge beside the Edit | Plan switch, or on its top-right corner on a phone, so the header controls stay on one row.
 - **Which side a Project opens on:** Plan if it has a Build Plan, otherwise Edit.
 - **Errors:** Plan is disabled (greyed out, with a tooltip saying why) while the Design has a Build Error.
 
