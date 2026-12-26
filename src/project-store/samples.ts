@@ -1,5 +1,6 @@
 import { exampleADesign, exampleATargetDimensions } from "@/samples/example-a";
 import { exampleBDesign, exampleBTargetDimensions } from "@/samples/example-b";
+import { emptyBuildProgress } from "./build-progress";
 import { duplicateProject, projectSchemaVersion, type Project } from "./project";
 
 const shippedAt = "2026-12-26T00:00:00.000Z";
@@ -27,6 +28,8 @@ function sample(
       createdAt: shippedAt,
       updatedAt: shippedAt,
       ...project,
+      // Sample Projects are read-only, so nothing is ever ticked.
+      buildProgress: emptyBuildProgress(),
     }),
   );
 }

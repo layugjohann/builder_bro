@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
-import { buildPlan, type Design, type TargetDimensions } from "@/engine";
+import { useCallback, useMemo, useState } from "react";
+import { buildPlan, type BuildPlanResult, type Design, type TargetDimensions } from "@/engine";
+import { shoppingListItemId } from "@/project-store";
 import { formatLength, formatLumberLength, formatMessageLengths } from "@/units/format";
 import { DesignEditor } from "./design-editor";
 import { TargetDimensionsInput } from "./target-dimensions-input";
@@ -15,29 +16,50 @@ const PlanViewer = dynamic(() => import("./plan-viewer").then((m) => m.PlanViewe
   loading: () => <div style={{ height: "44vh", minHeight: 280 }} aria-hidden />,
 });
 
+/** Builds a Design's Build Plan with the user's Stock Catalog, Kerf and owned tools. */
+export function useBuildPlanner() {
+  const { settings } = useSettings();
+  const { stockCatalog, kerf, ownedToolIds } = settings;
+  return useCallback(
+    (design: Design, targetDimensions: TargetDimensions): BuildPlanResult =>
+      buildPlan(design, targetDimensions, stockCatalog, { kerf, ownedToolIds }),
+    [stockCatalog, kerf, ownedToolIds],
+  );
+}
+
+/** Build Progress ticks to show on the Cut List and Shopping List, and how to change them. */
+export type BuildProgressControls = {
+  cutPartIds: readonly string[];
+  boughtItemIds: readonly string[];
+  onPartCutChange: (partId: string, cut: boolean) => void;
+  onItemBoughtChange: (itemId: string, bought: boolean) => void;
+};
+
 /**
  * A Design's Build Plan, with editable Target Dimensions and the Design
  * editor, shown in the current display unit. Every edit rebuilds the plan.
+ * With `buildProgress`, Parts and Shopping List items can be ticked off;
+ * without it (Sample Projects) there are no tick controls.
  */
 export function BuildPlanView({
   design,
   targetDimensions,
   onTargetDimensionsChange,
   onDesignChange,
+  buildProgress,
 }: {
   design: Design;
   targetDimensions: TargetDimensions;
   onTargetDimensionsChange: (targetDimensions: TargetDimensions) => void;
   onDesignChange: (design: Design) => void;
+  buildProgress?: BuildProgressControls;
 }) {
   const unit = useDisplayUnit();
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const { settings, updateSettings } = useSettings();
-  const { stockCatalog, kerf, ownedToolIds } = settings;
-  const result = useMemo(
-    () => buildPlan(design, targetDimensions, stockCatalog, { kerf, ownedToolIds }),
-    [design, targetDimensions, stockCatalog, kerf, ownedToolIds],
-  );
+  const { stockCatalog, ownedToolIds } = settings;
+  const planner = useBuildPlanner();
+  const result = useMemo(() => planner(design, targetDimensions), [planner, design, targetDimensions]);
   const stock = (id: string) => stockCatalog.find((s) => s.id === id);
   const stockName = (id: string) => stock(id)?.name ?? id;
   const length = (mm: number) => formatLength(mm, unit);
@@ -93,6 +115,12 @@ export function BuildPlanView({
               {result.plan.warnings.length} Build Warning{result.plan.warnings.length === 1 ? "" : "s"}: see below.
             </p>
           )}
+          {buildProgress && (
+            <p aria-live="polite">
+              Cut {result.plan.parts.filter((p) => buildProgress.cutPartIds.includes(p.id)).length} of{" "}
+              {result.plan.parts.length}
+            </p>
+          )}
           {editor}
           <h2>Cut List</h2>
           <table>
@@ -121,10 +149,33 @@ export function BuildPlanView({
               ))}
             </tbody>
           </table>
+          {buildProgress && (
+            <section aria-label="Parts to cut">
+              <h3>Parts to cut</h3>
+              <p>Tick a Part when it&apos;s cut.</p>
+              <ul>
+                {result.plan.parts.map((part) => (
+                  <li key={part.id}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={buildProgress.cutPartIds.includes(part.id)}
+                        onChange={(e) => buildProgress.onPartCutChange(part.id, e.target.checked)}
+                      />{" "}
+                      {part.name} · {length(part.length)} × {length(part.width)} × {length(part.thickness)} ·{" "}
+                      {stockName(part.stockId)}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <h2>Shopping List</h2>
+          {buildProgress && <p>Tick an item when it&apos;s bought.</p>}
           <table>
             <thead>
               <tr>
+                {buildProgress && <th>Bought</th>}
                 <th>Item</th>
                 <th>Qty</th>
                 <th>Size</th>
@@ -132,7 +183,8 @@ export function BuildPlanView({
             </thead>
             <tbody>
               {result.plan.shoppingList.stock.map((item) => (
-                <tr key={`${item.stockId}|${item.length}`}>
+                <tr key={shoppingListItemId(item)}>
+                  {buildProgress && <BoughtCell itemId={shoppingListItemId(item)} label={stockName(item.stockId)} controls={buildProgress} />}
                   <td>{stockName(item.stockId)}</td>
                   <td>
                     {item.quantity} {item.kind === "sheet" ? "sheet" : "board"}
@@ -146,7 +198,8 @@ export function BuildPlanView({
                 </tr>
               ))}
               {result.plan.shoppingList.hardware.map((item) => (
-                <tr key={item.id}>
+                <tr key={shoppingListItemId(item)}>
+                  {buildProgress && <BoughtCell itemId={shoppingListItemId(item)} label={item.name} controls={buildProgress} />}
                   <td>{item.name}</td>
                   <td>{item.quantity}</td>
                   <td></td>
@@ -205,5 +258,19 @@ export function BuildPlanView({
         editor
       )}
     </section>
+  );
+}
+
+/** A Shopping List row's tick box. */
+function BoughtCell({ itemId, label, controls }: { itemId: string; label: string; controls: BuildProgressControls }) {
+  return (
+    <td>
+      <input
+        type="checkbox"
+        aria-label={`Bought ${label}`}
+        checked={controls.boughtItemIds.includes(itemId)}
+        onChange={(e) => controls.onItemBoughtChange(itemId, e.target.checked)}
+      />
+    </td>
   );
 }

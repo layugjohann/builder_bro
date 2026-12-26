@@ -25,7 +25,12 @@ function bookcase(overrides: Partial<Project> = {}): Project {
   };
 }
 
-const v1Fixture = projectV1Fixture as unknown as Project;
+/** The v1 fixture as it reads after the migration chain: schema version 2, with empty Build Progress. */
+const v1FixtureMigrated: Project = {
+  ...(projectV1Fixture as unknown as Omit<Project, "schemaVersion" | "buildProgress">),
+  schemaVersion: 2,
+  buildProgress: { planFingerprint: null, cutPartIds: [], boughtItemIds: [] },
+};
 
 /** The default Stock Catalog with 3/4" plywood measured at 17.5 mm, MDF removed and a marine plywood added. */
 function editedCatalog(): AppSettings["stockCatalog"] {
@@ -144,15 +149,26 @@ export function projectStoreContract(name: string, makeAdapter: AdapterFactory) 
       it("imports a v1 fixture through the migration chain", async () => {
         const store = await freshStore();
         const project = await store.import(JSON.stringify(projectV1Fixture));
-        expect(project).toEqual(v1Fixture);
+        expect(project).toEqual(v1FixtureMigrated);
         expect(project.name).toBe("My bookcase");
-        expect(await store.get("fixture-v1-bookcase")).toEqual(v1Fixture);
+        expect(await store.get("fixture-v1-bookcase")).toEqual(v1FixtureMigrated);
       });
 
       it("gets a stored v1 record through the migration chain", async () => {
         const { adapter } = await makeAdapter();
-        await adapter.putProjectRecord(v1Fixture.id, projectV1Fixture);
-        expect(await createProjectStore(adapter).get(v1Fixture.id)).toEqual(v1Fixture);
+        await adapter.putProjectRecord(v1FixtureMigrated.id, projectV1Fixture);
+        expect(await createProjectStore(adapter).get(v1FixtureMigrated.id)).toEqual(v1FixtureMigrated);
+      });
+
+      it("gives a v1 Project empty Build Progress, which then saves and reads back as v2", async () => {
+        const { adapter } = await makeAdapter();
+        await adapter.putProjectRecord(v1FixtureMigrated.id, projectV1Fixture);
+        const store = createProjectStore(adapter);
+        const project = (await store.get(v1FixtureMigrated.id))!;
+        expect(project.schemaVersion).toBe(2);
+        expect(project.buildProgress).toEqual({ planFingerprint: null, cutPartIds: [], boughtItemIds: [] });
+        await store.save(project);
+        expect(await adapter.getProjectRecord(project.id)).toEqual(v1FixtureMigrated);
       });
 
       it("rejects importing a Project from a newer, unknown version with a clear message", async () => {
@@ -160,14 +176,14 @@ export function projectStoreContract(name: string, makeAdapter: AdapterFactory) 
         const future = JSON.stringify({ ...projectV1Fixture, schemaVersion: 99 });
         await expect(store.import(future)).rejects.toThrow(
           "This Project was saved by a newer version of Builder Bro (Project schema version 99). " +
-            "This app reads Projects up to schema version 1. Update the app, then try again.",
+            "This app reads Projects up to schema version 2. Update the app, then try again.",
         );
         expect(await store.list()).toEqual([]);
       });
 
       it("rejects getting a stored record from a newer version, and leaves it out of the list", async () => {
         const { adapter } = await makeAdapter();
-        await adapter.putProjectRecord("future", { ...projectV1Fixture, id: "future", schemaVersion: 2 });
+        await adapter.putProjectRecord("future", { ...projectV1Fixture, id: "future", schemaVersion: 3 });
         const store = createProjectStore(adapter);
         await expect(store.get("future")).rejects.toThrow("newer version of Builder Bro");
         expect(await store.list()).toEqual([]);
@@ -214,6 +230,43 @@ export function projectStoreContract(name: string, makeAdapter: AdapterFactory) 
         expect(copy.design).toEqual(sample.design);
         expect(await store.get(copy.id)).toEqual(edited);
         expect(getSampleProject("sample-bookcase")!.targetDimensions.width).toBe(900);
+      });
+    });
+
+    describe("Build Progress", () => {
+      const ticked = { planFingerprint: "plan-1", cutPartIds: ["left-side", "shelf-2"], boughtItemIds: ["hardware:wood-glue"] };
+
+      it("starts a new Project with nothing ticked", () => {
+        expect(bookcase().buildProgress).toEqual({ planFingerprint: null, cutPartIds: [], boughtItemIds: [] });
+      });
+
+      it("saves ticks with the Project and reads them back after the store is reopened", async (ctx) => {
+        const { adapter, reopen } = await makeAdapter();
+        const project = bookcase({ buildProgress: ticked });
+        await createProjectStore(adapter).save(project);
+        expect((await createProjectStore(adapter).get(project.id))?.buildProgress).toEqual(ticked);
+        if (!reopen) return ctx.skip();
+        expect((await createProjectStore(reopen()).get(project.id))?.buildProgress).toEqual(ticked);
+      });
+
+      it("round-trips ticks through export and import", async () => {
+        const source = await freshStore();
+        const project = bookcase({ buildProgress: ticked });
+        await source.save(project);
+        const target = await freshStore();
+        expect((await target.import(await source.export(project.id))).buildProgress).toEqual(ticked);
+      });
+
+      it("rejects a Project with invalid Build Progress", async () => {
+        const store = await freshStore();
+        const invalid = { ...bookcase(), buildProgress: { cutPartIds: "all" } } as unknown as Project;
+        await expect(store.save(invalid)).rejects.toThrow(/invalid at buildProgress/);
+      });
+
+      it("Sample Projects have no Build Progress", () => {
+        for (const sample of sampleProjects) {
+          expect(sample.buildProgress).toEqual({ planFingerprint: null, cutPartIds: [], boughtItemIds: [] });
+        }
       });
     });
 

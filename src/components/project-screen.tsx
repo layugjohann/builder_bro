@@ -2,15 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  buildProgressForPlan,
   copySampleProject,
   duplicateProject,
   getBrowserProjectStore,
   getSampleProject,
+  hasTicks,
+  setPartCut,
+  setShoppingListItemBought,
+  type BuildProgress,
   type Project,
 } from "@/project-store";
-import { BuildPlanView } from "./build-plan-view";
+import { BuildPlanView, useBuildPlanner } from "./build-plan-view";
+import { useSettings } from "./settings";
 import { ReferenceImageView } from "./reference-image";
 
 /** How long after the last edit a Project is autosaved. */
@@ -116,6 +122,7 @@ function useAutosavedProject(initialProject: Project) {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [saveError, setSaveError] = useState<string | null>(null);
   const pending = useRef<Project | null>(null);
+  const latest = useRef(initialProject);
 
   const flush = useCallback(() => {
     const toSave = pending.current;
@@ -134,13 +141,14 @@ function useAutosavedProject(initialProject: Project) {
       );
   }, []);
 
-  const update = (changes: Partial<Project>) => {
-    const next = { ...project, ...changes, updatedAt: new Date().toISOString() };
+  const update = useCallback((changes: Partial<Project>) => {
+    const next = { ...latest.current, ...changes, updatedAt: new Date().toISOString() };
+    latest.current = next;
     pending.current = next;
     setProject(next);
     setSaveStatus("saving");
     setSaveError(null);
-  };
+  }, []);
 
   useEffect(() => {
     if (!pending.current) return;
@@ -164,20 +172,99 @@ function useAutosavedProject(initialProject: Project) {
   return { project, update, saveStatus, saveError };
 }
 
+/** An edit to the Design or Target Dimensions. */
+type PlanEdit = Pick<Partial<Project>, "design" | "targetDimensions">;
+
+function plural(count: number, word: string) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
 function ProjectEditor({ initialProject }: { initialProject: Project }) {
   const router = useRouter();
   const { project, update, saveStatus, saveError } = useAutosavedProject(initialProject);
   const [error, setError] = useState<string | null>(null);
+  const { loaded: settingsLoaded } = useSettings();
+  const planner = useBuildPlanner();
+  const result = useMemo(
+    () => planner(project.design, project.targetDimensions),
+    [planner, project.design, project.targetDimensions],
+  );
+  const plan = result.ok ? result.plan : null;
+  // The ticks as they apply to the current Build Plan: none once it has changed, e.g. after a Stock Catalog edit.
+  const progress = useMemo(() => buildProgressForPlan(project.buildProgress, plan), [project.buildProgress, plan]);
+  // An edit that would clear the ticks, waiting for the user to confirm it.
+  const [pendingEdit, setPendingEdit] = useState<{ edit: PlanEdit; progress: BuildProgress } | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
 
-  const duplicate = async () => {
+  // Stored ticks for a Build Plan that has since changed (through Settings) are cleared, once the Settings are known.
+  const staleTicks = settingsLoaded && hasTicks(project.buildProgress) && progress !== project.buildProgress;
+  useEffect(() => {
+    if (staleTicks) update({ buildProgress: progress });
+  }, [staleTicks, progress, update]);
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (pendingEdit && !element.open) element.showModal();
+    if (!pendingEdit && element.open) element.close();
+  }, [pendingEdit]);
+
+  /** The edited Project, with its Build Progress cleared if the edit changes the Build Plan. */
+  const applyTo = (base: Project, edit: PlanEdit): Partial<Project> => {
+    const next = planner(edit.design ?? base.design, edit.targetDimensions ?? base.targetDimensions);
+    return { ...edit, buildProgress: buildProgressForPlan(progress, next.ok ? next.plan : null) };
+  };
+
+  const edit = (changes: PlanEdit) => {
+    if (!settingsLoaded) {
+      // Until the Settings are known the Build Plan can't be compared, so an edit to a Project with ticks asks first.
+      if (hasTicks(project.buildProgress)) setPendingEdit({ edit: changes, progress: project.buildProgress });
+      else update(changes);
+      return;
+    }
+    const edited = applyTo(project, changes);
+    // Every edit that would clear ticks asks first, so ticks made after a "Continue" are never lost silently.
+    if (hasTicks(progress) && !hasTicks(edited.buildProgress!)) {
+      setPendingEdit({ edit: changes, progress });
+      return;
+    }
+    update(edited);
+  };
+
+  const continueEdit = () => {
+    if (!pendingEdit) return;
+    update(applyTo(project, pendingEdit.edit));
+    setPendingEdit(null);
+  };
+
+  const saveCopy = async (copy: Project, failure: string) => {
     try {
-      const copy = duplicateProject(project);
       await getBrowserProjectStore().save(copy);
       router.push(`/p/${copy.id}`);
     } catch (e) {
-      setError(`Couldn't duplicate this Project: ${errorMessage(e)}`);
+      setError(`${failure}: ${errorMessage(e)}`);
     }
   };
+
+  const duplicate = () => void saveCopy(duplicateProject(project), "Couldn't duplicate this Project");
+
+  /** Applies the pending edit to a copy of this Project, leaving this one and its ticks as they are. */
+  const duplicateFirst = () => {
+    if (!pendingEdit) return;
+    const copy = duplicateProject(project);
+    setPendingEdit(null);
+    void saveCopy({ ...copy, ...applyTo(copy, pendingEdit.edit) }, "Couldn't duplicate this Project");
+  };
+
+  const ticksToClear = pendingEdit
+    ? [
+        pendingEdit.progress.cutPartIds.length > 0 && plural(pendingEdit.progress.cutPartIds.length, "cut tick"),
+        pendingEdit.progress.boughtItemIds.length > 0 &&
+          plural(pendingEdit.progress.boughtItemIds.length, "bought tick"),
+      ]
+        .filter(Boolean)
+        .join(" and ")
+    : "";
 
   return (
     <>
@@ -188,18 +275,38 @@ function ProjectEditor({ initialProject }: { initialProject: Project }) {
       <span aria-live="polite">
         {saveStatus === "saved" ? "Saved" : saveStatus === "saving" ? "Saving…" : `Not saved: ${saveError}`}
       </span>{" "}
-      <button type="button" onClick={() => void duplicate()}>
+      <button type="button" onClick={duplicate}>
         Duplicate
       </button>
       {error && <p role="alert">{error}</p>}
+      <dialog ref={dialog} aria-labelledby="clear-build-progress" onCancel={() => setPendingEdit(null)}>
+        <p id="clear-build-progress">This changes your plan and clears {ticksToClear}.</p>
+        <button type="button" onClick={duplicateFirst}>
+          Duplicate first
+        </button>{" "}
+        <button type="button" onClick={continueEdit}>
+          Continue
+        </button>
+      </dialog>
       {project.referenceImage && (
         <ReferenceImageView image={project.referenceImage} alt={`Reference Image for ${project.name || "this Project"}`} />
       )}
       <BuildPlanView
         design={project.design}
         targetDimensions={project.targetDimensions}
-        onTargetDimensionsChange={(targetDimensions) => update({ targetDimensions })}
-        onDesignChange={(design) => update({ design })}
+        onTargetDimensionsChange={(targetDimensions) => edit({ targetDimensions })}
+        onDesignChange={(design) => edit({ design })}
+        buildProgress={
+          plan && settingsLoaded
+            ? {
+                cutPartIds: progress.cutPartIds,
+                boughtItemIds: progress.boughtItemIds,
+                onPartCutChange: (partId, cut) => update({ buildProgress: setPartCut(progress, plan, partId, cut) }),
+                onItemBoughtChange: (itemId, bought) =>
+                  update({ buildProgress: setShoppingListItemBought(progress, plan, itemId, bought) }),
+              }
+            : undefined
+        }
       />
     </>
   );
