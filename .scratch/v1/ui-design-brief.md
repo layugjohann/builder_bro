@@ -62,6 +62,14 @@ Self-host both fonts. They are free (OFL).
 | Body / labels | Plex Sans | 16 / 400, labels 600 |
 | Small / hints / stock line | Plex Sans 14, or Plex Mono 13 for Stock and Joint | |
 
+### Logo
+
+**Shelf Bro**: a flexing bookcase in a yellow hard hat and dark shades, with a deadpan face, drawn with thick outlines.
+
+- **Header:** the whole figure, 34px high, beside the wordmark. It follows the theme, except that in dark mode the face stays pale and the shades dark.
+- **Browser tab and phone home screen:** only his head, on pale blue `#eaf1fb`, the same in both themes. The whole figure can't be read that small.
+- It isn't used anywhere else. The designs that weren't picked are on the `prototype/logo` branch.
+
 ### Shape and spacing
 
 - 4 px spacing grid. Page gutter `max(16px, 3vw)`.
@@ -126,7 +134,7 @@ There are four places, with no tab bar:
 3. **Project** `/p/:id`, with a segmented **Edit | Plan** switch in its header
 4. **Settings** `/settings`
 
-- **Header:** the wordmark (links to Home) on the left, and a Settings icon button on the right.
+- **Header:** the logo and wordmark (one link to Home) on the left, and a Settings icon button on the right.
 - **Which side a Project opens on:** Plan if it has a Build Plan, otherwise Edit.
 - **Errors:** Plan is disabled (greyed out, with a tooltip saying why) while the Design has a Build Error.
 

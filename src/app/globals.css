@@ -239,6 +239,13 @@ img {
   align-items: center;
 }
 
+.logo {
+  display: block;
+  flex: none;
+  height: 34px;
+  margin-right: 8px;
+}
+
 .wordmark span {
   color: var(--ink-dim);
 }

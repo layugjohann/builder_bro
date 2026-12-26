@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 
 /** A gear, for the Settings button. */
@@ -14,13 +15,14 @@ function SettingsIcon() {
 }
 
 /**
- * The wordmark (linking Home, with the page it's on, e.g. `/ PLAN`) on the
- * left, and the light/dark toggle and Settings button on the right.
+ * The logo and wordmark (linking Home, with the page it's on, e.g. `/ PLAN`) on
+ * the left, and the light/dark toggle and Settings button on the right.
  */
 export function AppHeader({ page, children }: { page?: string; children?: ReactNode }) {
   return (
     <header className="app-header">
       <Link href="/" className="wordmark" aria-label={page ? `Builder Bro: ${page}. Go Home` : "Builder Bro: Home"}>
+        <Logo />
         BUILDER BRO{page && <span>&nbsp;/ {page.toUpperCase()}</span>}
       </Link>
       <span className="row">
