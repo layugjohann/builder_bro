@@ -239,6 +239,13 @@ img {
   align-items: center;
 }
 
+.logo {
+  display: block;
+  flex: none;
+  height: 34px;
+  margin-right: 8px;
+}
+
 .wordmark span {
   color: var(--ink-dim);
 }
@@ -360,6 +367,31 @@ img {
   color: var(--on-hot);
   font: 600 13px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* The Edit | Plan switch, with the Build Warning count beside it. */
+.mode-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* On a phone the count sits on the switch's corner, so the controls fit one row. */
+@media (max-width: 599px) {
+  .mode-switch > .badge {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    z-index: 2;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .app-header .seg > .btn {
+    padding-inline: 8px;
+  }
 }
 
 /* ---------- Menus ---------- */
