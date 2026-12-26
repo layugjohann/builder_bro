@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ThemeToggle } from "./theme-toggle";
 
 /** A gear, for the Settings button. */
 function SettingsIcon() {
@@ -14,7 +15,7 @@ function SettingsIcon() {
 
 /**
  * The wordmark (linking Home, with the page it's on, e.g. `/ PLAN`) on the
- * left, and the Settings button on the right.
+ * left, and the light/dark toggle and Settings button on the right.
  */
 export function AppHeader({ page, children }: { page?: string; children?: ReactNode }) {
   return (
@@ -24,6 +25,7 @@ export function AppHeader({ page, children }: { page?: string; children?: ReactN
       </Link>
       <span className="row">
         {children}
+        <ThemeToggle />
         <Link href="/settings" className="btn btn--icon" aria-label="Settings" title="Settings">
           <SettingsIcon />
         </Link>

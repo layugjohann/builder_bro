@@ -1,7 +1,8 @@
 /*
  * Builder Bro's look: the "Blueprint blend" direction in .scratch/v1/ui-design-brief.md.
  * Dark = blueprint (navy paper, white ink); light = whiteprint (pale blue paper, navy ink).
- * The theme follows the system setting.
+ * The theme follows the system setting until the owner picks one with the toggle,
+ * which sets data-theme on <html> (src/components/theme.ts).
  */
 
 :root {
@@ -31,7 +32,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --paper: #0f3d7a;
     --panel: #0a2c5a;
     --ink: #dfeaff;
@@ -42,6 +43,24 @@
     --error: #ff6b5a;
     --on-error: #111111;
   }
+}
+
+/* The same dark values, for a dark pick on a light system. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f3d7a;
+  --panel: #0a2c5a;
+  --ink: #dfeaff;
+  --ink-dim: #9fc0ff;
+  --grid: #ffffff12;
+  --hot-text: #ffd23f;
+  --done: #86e0a4;
+  --error: #ff6b5a;
+  --on-error: #111111;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 /* ---------- Base ---------- */
